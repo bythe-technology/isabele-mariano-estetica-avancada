@@ -4,248 +4,157 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Isabele Mariano | Farmacêutica esteta em Curitiba (demo)</title>
-  <meta name="description" content="Demonstração de site para Isabele Mariano Estética Avançada, farmacêutica esteta em Curitiba. Conteúdo provisório, sem resultados clínicos.">
+  <meta name="description" content="Demonstração de Isabele Mariano, farmacêutica esteta em Curitiba, PR. Conheça a proposta de avaliação individual e o canal profissional de contato.">
   <meta name="robots" content="noindex,follow">
-  <meta name="theme-color" content="#2A1D17">
+  <meta name="theme-color" content="#342017">
   <link rel="icon" type="image/svg+xml" href="assets/monogram.svg">
   <link rel="stylesheet" href="styles.css">
   <script src="main.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#conteudo">Ir para o conteúdo</a>
-
   <div class="top">
-    <div class="notice" role="note">
-      <p><strong>Demonstração.</strong> Não é o site oficial. Conteúdo provisório, sem resultado clínico.</p>
-    </div>
-
+    <p class="notice"><strong>Demonstração</strong> · Prévia não oficial, sem agendamento pelo site.</p>
     <header class="header">
       <div class="wrap header__bar">
-        <a class="brand" href="#topo" aria-label="Isabele Mariano, início">
-          <svg class="brand__mark" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-monogram"></use></svg>
-          <span class="brand__name">Isabele Mariano<small>Estética Avançada</small></span>
-        </a>
+        <a class="brand" href="#topo" aria-label="Isabele Mariano, início"><span class="brand__monogram" aria-hidden="true">IM</span><span>Isabele Mariano <small>Estética avançada</small></span></a>
         <nav class="nav" aria-label="Principal">
-          <a href="#temas">Temas</a>
-          <a href="#sobre">Sobre</a>
-          <a href="#avaliacao">Avaliação</a>
-          <a href="#atendimento">Atendimento</a>
-          <a href="#faq">Perguntas</a>
+          <a href="#topo">Início</a><a href="#temas">Temas</a><a href="#sobre">Sobre</a><a href="#contato">Contato</a>
         </nav>
-        <a class="btn btn--small" href="#contato" data-scroll-contact>Consultar avaliação</a>
+        <a class="header__cta" href="#contato" data-scroll-contact>Consultar avaliação <span aria-hidden="true">↗</span></a>
       </div>
     </header>
   </div>
-
-  <main id="conteudo">
+  <main id="conteudo" tabindex="-1">
     <section class="hero" id="topo" aria-labelledby="hero-title">
       <div class="wrap hero__grid">
-        <div class="hero__copy">
-          <p class="eyebrow">Isabele Mariano · Estética Avançada</p>
-          <h1 id="hero-title">Farmacêutica esteta em Curitiba, com avaliação individual</h1>
-          <p class="lead">Uma conversa individual, sem pressa, para entender o seu contexto e falar com clareza sobre opções e limites.</p>
-          <div class="hero__actions">
-            <a class="btn" href="#contato" data-scroll-contact>Consultar avaliação
-              <svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-arrow"></use></svg>
-            </a>
-            <a class="link" href="#sobre">Conhecer a profissional</a>
-          </div>
-        </div>
-
-        <!--
-          Retrato profissional real da Isabele: colocar em assets/hero-isabele.webp (4:5, 1200x1500),
-          assets/hero-isabele-800.webp (800x1000) e um fallback assets/hero-isabele.jpg. Enquanto os arquivos não existirem, main.js (initHeroFallback)
-          mantém a composição tipográfica (.portrait) sem salto de layout. Não usar foto de banco ou fabricada.
-        -->
         <figure class="hero__media frame" data-hero>
-          <div class="portrait" aria-hidden="true">
-            <span class="portrait__cap">Farmacêutica esteta</span>
-            <span class="portrait__mono">IM</span>
-            <span class="portrait__cap portrait__cap--end">Curitiba · PR</span>
-          </div>
+          <svg class="hero-mask" width="0" height="0" aria-hidden="true" focusable="false">
+            <defs><clipPath id="portrait-silhouette" clipPathUnits="objectBoundingBox">
+              <path transform="scale(.0015625) translate(0 -160)" d="M44 638C40 609 40 581 44 562C49 544 64 530 77 519Q116 483 158 448Q178 428 204 404L223 375Q226 342 239 324Q226 302 251 274Q258 240 284 210Q316 170 350 167Q391 162 414 178Q441 195 449 233Q450 258 477 300Q481 313 471 324Q482 345 473 362L459 389Q459 413 471 434Q486 461 494 486Q513 515 529 548Q539 561 553 563Q577 562 600 562Q611 562 605 573Q591 598 552 607Q543 614 542 633Q539 644 552 645Q564 642 565 651Q564 664 544 698C523 729 512 749 499 766Q490 775 475 777L448 777Q437 777 431 785Q423 795 406 797L99 797Q89 796 86 784C71 744 57 696 44 638Z"/>
+            </clipPath></defs>
+          </svg>
+          <span class="portrait" aria-hidden="true">IM</span>
           <picture>
-            <source type="image/webp" srcset="assets/hero-isabele-800.webp 800w, assets/hero-isabele.webp 1200w" sizes="(min-width: 900px) 40vw, 100vw">
-            <img class="frame__img" src="assets/hero-isabele.jpg" alt="Retrato profissional de Isabele Mariano, farmacêutica esteta." width="1200" height="1500" fetchpriority="high" decoding="async">
+            <source type="image/webp" srcset="assets/hero-isabele-pose-480.webp 480w, assets/hero-isabele-pose-640.webp 640w" sizes="(min-width: 1100px) 41vw, (min-width: 900px) 43vw, 100vw">
+            <img class="frame__img" src="assets/hero-isabele-pose.jpg" alt="Retrato profissional de Isabele Mariano, farmacêutica esteta." width="640" height="640" fetchpriority="high">
           </picture>
           <span class="demo-tag demo-tag--hero">Demonstração</span>
         </figure>
+        <div class="hero__copy">
+          <h1 id="hero-title">Isabele<br>Mariano</h1>
+          <p class="eyebrow hero__specialty">Farmacêutica esteta <span></span></p>
+          <p class="hero__lead">Avaliação individual em Curitiba, com escuta e clareza sobre opções e limites.</p>
+          <div class="hero__actions">
+            <a class="btn" href="#contato" data-scroll-contact>Consultar avaliação <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <ul class="hero__values" aria-label="Como funciona a avaliação">
+          <li><span aria-hidden="true">◇</span> Escuta<br>individual</li>
+          <li><span aria-hidden="true">◎</span> Clareza sobre<br>opções</li>
+          <li><span aria-hidden="true">✧</span> Decisão<br>sem pressa</li>
+        </ul>
       </div>
     </section>
 
-    <section class="section topics-sec" id="temas" aria-labelledby="temas-title">
-      <div class="wrap">
-        <p class="eyebrow">Temas</p>
-        <h2 id="temas-title">Assuntos do perfil público.</h2>
-        <ul class="topics">
-          <li><svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-lips"></use></svg><span>Lábios</span></li>
-          <li><svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-profile"></use></svg><span>Rinomodelação</span></li>
-          <li><svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-lines"></use></svg><span>Botox</span></li>
-          <li><svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-skin"></use></svg><span>Pele acneica</span></li>
-          <li><svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-drop"></use></svg><span>Hidratação</span></li>
+    <section class="topics-sec" id="temas" aria-labelledby="temas-title">
+      <div class="wrap topics">
+        <div class="topics__intro">
+          <p class="eyebrow"><span></span> Perfil profissional</p>
+          <h2 id="temas-title">Temas de<br>estética facial</h2>
+          <p>Assuntos que aparecem no perfil profissional. Disponibilidade e indicação dependem de avaliação.</p>
+          <p class="topics__note">Imagens editoriais ilustrativas, sem resultados clínicos.</p>
+        </div>
+        <ul class="topics__cards">
+          <li><a href="#faq"><img src="assets/ref-vial.webp" alt="" width="700" height="700"><span>Botox <b aria-hidden="true">↗</b></span></a></li>
+          <li><a href="#faq"><img src="assets/ref-lips.webp" alt="" width="700" height="700"><span>Lábios <b aria-hidden="true">↗</b></span></a></li>
+          <li><a href="#faq"><img src="assets/ref-profile.webp" alt="" width="700" height="700"><span>Rinomodelação <b aria-hidden="true">↗</b></span></a></li>
         </ul>
-        <p class="fine">Temas citados no perfil @draisabelemariano, apresentados apenas como conteúdo. Não são oferta, indicação nem promessa de resultado. Habilitação e disponibilidade de cada tema não estão confirmadas nesta demonstração.</p>
       </div>
     </section>
+
+    <aside class="editorial-cta" aria-label="Consultar disponibilidade">
+      <div class="wrap editorial-cta__inner">
+        <div><p>Converse sobre sua avaliação</p><small>Ambiente ilustrativo</small></div>
+        <a class="header__cta" href="#contato">Consultar disponibilidade <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
 
     <section class="section about" id="sobre" aria-labelledby="sobre-title">
       <div class="wrap about__grid">
-        <!--
-          Retrato futuro: assets/sobre-isabele.webp (4:5, 960x1200), assets/sobre-isabele-640.webp (640x800)
-          e fallback assets/sobre-isabele.jpg.
-          Mesmo tratamento do hero: composição tipográfica enquanto o arquivo faltar.
-        -->
-        <figure class="about__media frame" data-hero>
-          <div class="portrait" aria-hidden="true">
-            <span class="portrait__cap">Isabele Mariano</span>
-            <span class="portrait__mono">IM</span>
-            <span class="portrait__cap portrait__cap--end">Estética Avançada</span>
-          </div>
+        <figure class="about__media frame" data-hero data-reveal>
+          <span class="portrait" aria-hidden="true">IM</span>
           <picture>
-            <source type="image/webp" srcset="assets/sobre-isabele-640.webp 640w, assets/sobre-isabele.webp 960w" sizes="(min-width: 900px) 40vw, 100vw">
+            <source type="image/webp" srcset="assets/sobre-isabele-640.webp 640w, assets/sobre-isabele.webp 960w" sizes="(min-width: 900px) 36vw, 82vw">
             <img class="frame__img" src="assets/sobre-isabele.jpg" alt="Isabele Mariano em retrato profissional." width="960" height="1200" loading="lazy" decoding="async">
           </picture>
         </figure>
-        <div class="about__text" data-reveal>
-          <p class="eyebrow">Sobre a profissional</p>
-          <h2 id="sobre-title">Sobre Isabele Mariano</h2>
-          <p>Isabele Mariano é farmacêutica esteta em Curitiba. O perfil público apresenta temas de estética e cuidados com a pele, e a conversa começa pela escuta, não por uma lista de procedimentos.</p>
-          <p class="credential"><span>CRF 36998</span> <em>validação pendente · UF não informada</em></p>
-          <p class="fine">Texto provisório, sujeito à revisão da profissional e às regras do conselho profissional.</p>
+        <div class="about__copy" data-reveal>
+          <p class="eyebrow"><span></span> Sobre a profissional</p>
+          <h2 id="sobre-title">Isabele Mariano</h2>
+          <p>Farmacêutica esteta em Curitiba, Isabele apresenta no perfil profissional temas de estética e cuidados com a pele. A conversa começa pelo que você observa e pelo que espera da avaliação.</p>
+          <p class="credential"><strong>CRF 36998</strong> <small>Validação pendente · UF não informada</small></p>
         </div>
       </div>
     </section>
 
     <section class="section steps" id="avaliacao" aria-labelledby="avaliacao-title">
-      <div class="wrap">
-        <p class="eyebrow">Avaliação individual</p>
-        <h2 id="avaliacao-title">Como funciona a avaliação</h2>
+      <div class="wrap steps__layout">
+        <div data-reveal>
+          <p class="eyebrow"><span></span> Avaliação individual</p>
+          <h2 id="avaliacao-title">Como é a <em>avaliação?</em></h2>
+          <p class="steps__intro">Você pode perguntar, entender as possibilidades e decidir no seu tempo.</p>
+          <svg class="steps__stroke" viewBox="0 0 310 100" aria-hidden="true" focusable="false"><path pathLength="1" d="M4 66C76 4 122 5 161 34c27 20 12 55-17 51-48-8 32-90 162-72"/></svg>
+        </div>
         <ol class="steps__list" data-reveal>
-          <li><h3>Conversa e escuta</h3><p>Você conta o que observa e o que espera. Primeiro, ouvir.</p></li>
-          <li><h3>Análise individual</h3><p>Olhar atento ao seu caso, sem modelo pronto.</p></li>
-          <li><h3>Opções e limites</h3><p>Conversa franca sobre o que existe, o que cabe e o que não cabe.</p></li>
-          <li><h3>Decisão sem pressa</h3><p>Você decide quando e se quer seguir. Sem urgência.</p></li>
+          <li><div><h3>Conversa e escuta</h3><p>Você conta o que observa e o que espera.</p></div></li>
+          <li><div><h3>Análise individual</h3><p>Isabele considera seu contexto antes de apresentar opções.</p></div></li>
+          <li><div><h3>Opções e limites</h3><p>Conversem sobre o que faz sentido e esclareçam suas dúvidas.</p></div></li>
+          <li><div><h3>Decisão sem pressa</h3><p>Você decide se quer seguir depois da conversa.</p></div></li>
         </ol>
-        <p class="fine">Descrição do formato de conversa, sem promessa de resultado, prazo ou valor.</p>
       </div>
     </section>
 
     <section class="section area" id="atendimento" aria-labelledby="atendimento-title">
-      <div class="wrap" data-reveal>
-        <p class="eyebrow">Locais</p>
-        <h2 id="atendimento-title">Atendimento em Curitiba</h2>
-        <ul class="area__list">
-          <li>
-            <svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-pin"></use></svg>
-            <div><strong>Curitiba, PR</strong><span>Centro, Curitiba, como referência do perfil profissional. Detalhes de local a combinar no contato.</span></div>
-          </li>
-          <li>
-            <svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-pin"></use></svg>
-            <div><strong>Curitiba e região</strong><span>Extensão do atendimento a combinar, conforme disponibilidade.</span></div>
-          </li>
-          <li>
-            <svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-pin"></use></svg>
-            <div><strong>Vale do Ribeira</strong><span>Sob consulta.</span></div>
-          </li>
-        </ul>
-      </div>
-    </section>
-
-    <!--
-      COMPARADOR ANTES/DEPOIS: OCULTO por padrão (atributo hidden) e sem item no menu.
-      Para ativar: (1) obter autorização por escrito para este uso específico; (2) usar um par do mesmo caso,
-      mesmo enquadramento, sem retoque; (3) salvar em assets/comparador/antes.webp e depois.webp (4:5, 800x1000);
-      (4) preencher os alt; (5) remover o atributo hidden desta section e adicionar o link no menu;
-      (6) revisar as regras do conselho profissional. Sem par autorizado, mantenha oculto.
-    -->
-    <section class="section preview" id="comparador" aria-labelledby="comparador-title" hidden>
-      <div class="wrap preview__grid">
-        <div>
-          <p class="eyebrow">Comparação</p>
-          <h2 id="comparador-title">Antes e depois.</h2>
-          <p class="fine">Caso autorizado. Sem retoque. Resultados variam de pessoa para pessoa.</p>
-        </div>
-        <div class="slider" data-slider data-label-a="Antes" data-label-b="Depois">
-          <div class="slider__stage">
-            <img class="slider__img" src="assets/comparador/depois.webp" alt="Depois: descrição a preencher" width="800" height="1000" loading="lazy" decoding="async">
-            <img class="slider__img slider__img--top" src="assets/comparador/antes.webp" alt="Antes: descrição a preencher" width="800" height="1000" loading="lazy" decoding="async">
-            <span class="slider__line" aria-hidden="true"></span>
-            <input class="slider__range" type="range" min="0" max="100" step="1" value="50" aria-label="Comparar antes e depois" aria-valuetext="Antes 50%, depois 50%">
-          </div>
-          <div class="slider__legend" aria-hidden="true"><span>Antes</span><span>Depois</span></div>
-          <p class="slider__hint">Use o controle ou as setas do teclado.</p>
-        </div>
+      <div class="wrap area__layout" data-reveal>
+        <div><p class="eyebrow"><span></span> Área de atendimento</p><h2 id="atendimento-title">Curitiba <em>e região.</em></h2></div>
+        <dl class="area__list">
+          <div><dt>Curitiba, PR</dt><dd>O perfil profissional indica o Centro como referência. Confirme o local pelo canal profissional.</dd></div>
+          <div><dt>Região Metropolitana de Curitiba</dt><dd>Consulte a disponibilidade para sua cidade.</dd></div>
+          <div><dt>Vale do Ribeira</dt><dd>Sob consulta.</dd></div>
+        </dl>
       </div>
     </section>
 
     <section class="section faq" id="faq" aria-labelledby="faq-title">
       <div class="wrap faq__grid">
-        <div>
-          <p class="eyebrow">Perguntas</p>
-          <h2 id="faq-title">Perguntas frequentes</h2>
-        </div>
-        <div class="faq__list" data-reveal>
-          <details>
-            <summary>Onde acontece o atendimento?</summary>
-            <p>Em Curitiba, PR, com o Centro como referência indicada no perfil profissional. Para outras cidades da região, consulte a disponibilidade.</p>
-          </details>
-          <details>
-            <summary>Atende no Vale do Ribeira?</summary>
-            <p>Consulte a disponibilidade pelo Instagram profissional. Não há endereço definido na região.</p>
-          </details>
-          <details>
-            <summary>Como solicito uma avaliação?</summary>
-            <p>Pelo Instagram profissional, no botão "Consultar avaliação". Hoje não há agendamento pelo site.</p>
-          </details>
-          <details>
-            <summary>Como é a avaliação?</summary>
-            <p>É uma conversa individual para entender o que a pessoa busca e o que faz sentido considerar. Nada é definido antes disso.</p>
-          </details>
-          <details>
-            <summary>A avaliação garante algum resultado?</summary>
-            <p>Não. Resultados variam de pessoa para pessoa, e qualquer conduta depende de avaliação individual.</p>
-          </details>
-          <details>
-            <summary>Os temas citados no site são ofertas de procedimentos?</summary>
-            <p>Não. São assuntos do perfil público, apresentados como conteúdo. Indicação e conduta dependem de avaliação individual e das normas da profissão.</p>
-          </details>
-          <details>
-            <summary>O site mostra resultados de pacientes?</summary>
-            <p>Não. Imagens de pacientes só seriam usadas com consentimento escrito específico, e hoje não há nenhuma.</p>
-          </details>
-          <details>
-            <summary>O site coleta meus dados?</summary>
-            <p>Não coleta dados pessoais nem usa cookies de rastreamento. O contato acontece no Instagram, que tem sua própria política.</p>
-          </details>
+        <div data-reveal><p class="eyebrow"><span></span> Perguntas</p><h2 id="faq-title">Perguntas <em>frequentes.</em></h2></div>
+        <div class="faq__list">
+          <details><summary>Onde acontece o atendimento?</summary><p>Curitiba, PR, com o Centro como referência. Para a Região Metropolitana e o Vale do Ribeira, confirme a disponibilidade pelo Instagram profissional.</p></details>
+          <details><summary>Como solicito uma avaliação?</summary><p>Abra o Instagram profissional para consultar disponibilidade. O site não recebe agendamentos.</p></details>
+          <details><summary>Quais procedimentos posso discutir?</summary><p>Os assuntos citados vêm do perfil profissional. Disponibilidade e indicação dependem da avaliação individual.</p></details>
+          <details><summary>A avaliação garante algum resultado?</summary><p>Resultados variam de pessoa para pessoa. Qualquer conduta depende de uma avaliação individual.</p></details>
+          <details><summary>O site coleta meus dados?</summary><p>A demonstração não tem formulários ou rastreadores. O Instagram tem sua própria política de privacidade.</p></details>
         </div>
       </div>
     </section>
 
     <section class="section cta" id="contato" aria-labelledby="contato-title">
       <div class="wrap cta__inner">
-        <p class="eyebrow eyebrow--light">Contato</p>
-        <h2 id="contato-title" tabindex="-1">Consultar avaliação</h2>
-        <p>A agenda pelo site ainda não está ativa. Fale com a profissional pelo Instagram.</p>
-        <a class="btn btn--light" href="https://www.instagram.com/draisabelemariano/" target="_blank" rel="noopener noreferrer">
-          <svg aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-instagram"></use></svg>
-          Abrir o Instagram profissional <span class="sr">(abre em nova aba)</span>
-        </a>
+        <p class="eyebrow"><span></span> Contato profissional</p>
+        <h2 id="contato-title" tabindex="-1">Vamos <em>conversar?</em></h2>
+        <p>Consulte a disponibilidade para sua avaliação pelo Instagram profissional.</p>
+        <a class="btn btn--light" href="https://www.instagram.com/draisabelemariano/" target="_blank" rel="noopener noreferrer">Abrir o Instagram profissional <span aria-hidden="true">↗</span><span class="sr"> (abre em nova aba)</span></a>
       </div>
     </section>
   </main>
-
   <footer class="footer">
     <div class="wrap footer__grid">
-      <div class="footer__id">
-        <svg class="brand__mark" aria-hidden="true" focusable="false"><use href="assets/icons.svg#i-monogram"></use></svg>
-        <p>Isabele Mariano Estética Avançada<br><small>Curitiba, PR</small></p>
-      </div>
-      <p class="footer__note"><span class="demo-tag demo-tag--footer">Demonstração</span> Site não oficial, sem agendamento ou coleta de dados.</p>
-      <p class="credit">
-        <a href="https://bythe.tech" target="_blank" rel="noopener noreferrer" aria-label="Desenvolvido por BYTHE (abre em nova aba)">
-          <span>Desenvolvido por</span> <b>BYTHE</b>
-        </a>
-      </p>
+      <div><p class="footer__name">Isabele Mariano</p><p>Estética avançada · Curitiba, PR</p></div>
+      <a class="text-link" href="https://www.instagram.com/draisabelemariano/" target="_blank" rel="noopener noreferrer">Instagram profissional<span class="sr"> (abre em nova aba)</span></a>
+      <p class="footer__note"><span class="demo-tag demo-tag--footer">Demonstração</span> Prévia não oficial, sem agendamento ou coleta de dados.</p>
     </div>
+    <div class="wrap credit"><a href="https://bythe.tech" target="_blank" rel="noopener nofollow" aria-label="Desenvolvido por BYTHE — visitar bythe.tech (abre em nova aba)"><span>Desenvolvido por</span><img src="assets/bythe-logo.svg" alt="" width="66" height="18"></a></div>
   </footer>
 </body>
 </html>

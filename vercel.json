@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node scripts/prepare-preview.mjs",
+  "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
   "headers": [
