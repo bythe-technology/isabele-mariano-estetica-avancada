@@ -11,7 +11,7 @@ tests/      *.mjs (testes Node, sem dependências)
 docs/       ASSETS-CODEX.md  SEO-COPY.md  SEO-ATIVACAO.md
 ```
 
-Esta versão não usa ilustrações de slider, fallback SVG do hero nem imagem única de hero (removidos; não referenciar). O comparador antes/depois ficou oculto (`<section id="comparador" hidden>`), sem imagens no repositório.
+O comparador está isolado em `tests/fixtures/comparador.html` com formas abstratas. O pacote para o Vercel e a montagem da prévia com retratos estão descritos em [HANDOFF-V3.md](docs/HANDOFF-V3.md).
 
 ## Slots de imagem (adicionar quando houver arquivo autorizado)
 

@@ -1,6 +1,7 @@
 // Testes locais sem dependências: node --test tests/*.mjs   (V2)
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -9,6 +10,10 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => readFileSync(path.join(root, f), "utf8");
 const exists = (f) => existsSync(path.join(root, f));
+const privatePortraits = [
+  "assets/hero-isabele-recorte-640.webp", "assets/hero-isabele-recorte-480.webp", "assets/hero-isabele-recorte.png",
+  "assets/sobre-isabele.webp", "assets/sobre-isabele-640.webp", "assets/sobre-isabele.jpg",
+];
 const html = read("index.html");
 const css = read("styles.css");
 const vercel = JSON.parse(read("vercel.json"));
@@ -59,12 +64,12 @@ test("initSlider atualiza --p e aria-valuetext no input e no clique do palco", (
   assert.equal(container.props["--p"], "0.2");
   assert.match(range.attrs["aria-valuetext"], /A 20%.*B 80%/);
 
-  stage.listeners.pointerdown[0]({ target: stage, clientX: 400 }); // (400-100)/400 = 75%
+  stage.listeners.click[0]({ target: stage, clientX: 400 }); // (400-100)/400 = 75%
   assert.equal(range.value, "75");
   assert.equal(container.props["--p"], "0.75");
 
   // clique sobre o próprio range não é tratado pelo palco (o input nativo cuida)
-  stage.listeners.pointerdown[0]({ target: range, clientX: 100 });
+  stage.listeners.click[0]({ target: range, clientX: 100 });
   assert.equal(range.value, "75");
 });
 
@@ -184,56 +189,53 @@ test("arquivos exigidos existem; V1 removido", () => {
   for (const f of ["assets/slide-a.svg", "assets/slide-b.svg", "assets/hero-fallback.svg", "assets/hero.webp"]) {
     assert.ok(!exists(f), `resíduo da V1: ${f}`);
   }
-  assert.doesNotMatch(html + css + read("main.js"), /slide-a|slide-b|hero-fallback|hero\.webp|id="previa"/);
+  assert.doesNotMatch(html + css + read("main.js"), /slide-a|slide-b|hero-fallback|assets\/hero\.webp|id="previa"/);
 });
 
-test("ids únicos, âncoras com destino e seções V2 presentes", () => {
+test("ids únicos, âncoras com destino e seções V3 presentes", () => {
   const ids = [...markup.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(ids).size, ids.length, "ids duplicados");
   const hrefs = [...markup.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
   for (const h of hrefs) assert.ok(ids.includes(h), `âncora sem destino: #${h}`);
-  for (const id of ["topo", "temas", "sobre", "avaliacao", "atendimento", "comparador", "faq", "contato", "conteudo", "hero-title"]) {
+  for (const id of ["topo", "temas", "sobre", "avaliacao", "atendimento", "faq", "contato", "conteudo", "hero-title"]) {
     assert.ok(ids.includes(id), `id ausente: ${id}`);
   }
 });
 
-test("referências locais existem; retratos futuros e comparador ainda NÃO existem em disco", () => {
-  const future = /^assets\/(hero-isabele|sobre-isabele)|^assets\/comparador\//;
+test("referências locais existem; pacote privado de retratos é opcional e completo", () => {
+  const inactiveComparison = /^assets\/comparador\//;
   const refs = [...markup.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
   for (const r of refs) {
-    if (future.test(r)) continue;
+    if (privatePortraits.includes(r) || inactiveComparison.test(r)) continue;
     assert.ok(exists(r), `arquivo ausente: ${r}`);
   }
   for (const m of markup.matchAll(/assets\/icons\.svg#([\w-]+)/g)) {
     assert.ok(read("assets/icons.svg").includes(`id="${m[1]}"`), `símbolo ausente: ${m[1]}`);
   }
-  for (const m of css.matchAll(/url\("([^"]+)"\)/g)) assert.ok(exists(m[1]), `css url ausente: ${m[1]}`);
-  // Se esta asserção falhar porque a foto real chegou: atualize o teste junto com o HTML/README (e confirme autorização de uso).
-  for (const f of ["assets/hero-isabele.webp", "assets/hero-isabele-800.webp", "assets/hero-isabele.jpg",
-    "assets/sobre-isabele.webp", "assets/sobre-isabele-640.webp", "assets/sobre-isabele.jpg",
-    "assets/comparador/antes.webp", "assets/comparador/depois.webp"]) {
-    assert.ok(!exists(f), `arquivo não esperado ainda (precisa de autorização/revisão): ${f}`);
+  for (const [, url] of css.matchAll(/url\("([^"]+)"\)/g)) {
+    assert.ok(url.startsWith("#") ? markup.includes(`id="${url.slice(1)}"`) : exists(url), `css url ausente: ${url}`);
+  }
+  if (privatePortraits.some(exists)) {
+    assert.deepEqual(privatePortraits.filter((file) => !exists(file)), [], "pacote privado incompleto");
   }
 });
 
 test("slots de retrato (hero e sobre): picture com webp+fallback, width/height e data-hero", () => {
-  for (const [name, w, h] of [["hero-isabele", 1200, 1500], ["sobre-isabele", 960, 1200]]) {
+  for (const [name, extension, w, h] of [["hero-isabele-recorte", "png", 640, 662], ["sobre-isabele", "jpg", 960, 993]]) {
     const pic = markup.match(new RegExp(`<picture>(?:(?!</picture>)[\\s\\S])*?${name}(?:(?!</picture>)[\\s\\S])*</picture>`));
     assert.ok(pic, `picture de ${name} ausente`);
     assert.match(pic[0], new RegExp(`<source type="image/webp" srcset="[^"]*${name}[^"]*\\.webp`));
     const img = pic[0].match(/<img\b[^>]*>/)[0];
-    assert.match(img, new RegExp(`src="assets/${name}\\.jpg"`));
+    assert.match(img, new RegExp(`src="assets/${name}\\.${extension}"`));
     assert.match(img, new RegExp(`width="${w}"`));
     assert.match(img, new RegExp(`height="${h}"`));
     assert.match(img, /\salt="[^"]{10,}"/);
   }
   assert.equal((markup.match(/<figure[^>]*data-hero/g) || []).length, 2);
   // composição tipográfica por baixo, decorativa
-  assert.equal((markup.match(/<div class="portrait" aria-hidden="true">/g) || []).length, 2);
-  assert.match(css, /\.frame\.is-fallback picture\s*\{\s*display:\s*none/);
-  assert.match(css, /\.frame\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5/);
+  assert.equal((markup.match(/<span class="portrait" aria-hidden="true">/g) || []).length, 2);
   // hero com prioridade; sobre lazy
-  assert.match(markup.match(/<img[^>]*hero-isabele\.jpg[^>]*>/)[0], /fetchpriority="high"/);
+  assert.match(markup.match(/<img[^>]*hero-isabele-recorte\.png[^>]*>/)[0], /fetchpriority="high"/);
   assert.match(markup.match(/<img[^>]*sobre-isabele\.jpg[^>]*>/)[0], /loading="lazy"/);
 });
 
@@ -268,9 +270,9 @@ test("sem canonical, sitemap, JSON-LD, analytics, formulário e scripts inline",
   assert.doesNotMatch(markup, /\son\w+="/);
 });
 
-test("H1 único com Curitiba; h2 por seção; h3 só nos passos da avaliação", () => {
+test("H1 único e Curitiba na abertura; h2 por seção; h3 só nos passos da avaliação", () => {
   assert.equal((markup.match(/<h1[\s>]/g) || []).length, 1);
-  assert.match(markup, /<h1[^>]*>[^<]*Curitiba/);
+  assert.match(markup, /Avaliação individual em Curitiba/);
   const h3 = [...markup.matchAll(/<h3>[^<]+<\/h3>/g)];
   assert.equal(h3.length, 4);
   const steps = markup.match(/<ol class="steps__list"[\s\S]*?<\/ol>/)[0];
@@ -282,69 +284,71 @@ test("H1 único com Curitiba; h2 por seção; h3 só nos passos da avaliação",
 
 test("links externos: só Instagram profissional e BYTHE, em nova aba com rel seguro", () => {
   const anchors = [...markup.matchAll(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>/g)];
-  const urls = anchors.map((a) => a[1]).sort();
-  assert.deepEqual(urls, ["https://bythe.tech", "https://www.instagram.com/draisabelemariano/"]);
+  const urls = [...new Set(anchors.map((a) => a[1]))].sort();
+  assert.deepEqual(urls, ["https://bythe.tech", "https://wa.me/554199104986", "https://wa.me/554199104986?text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20uma%20avalia%C3%A7%C3%A3o.", "https://www.instagram.com/draisabelemariano/"]);
   for (const a of anchors) {
     assert.match(a[0], /target="_blank"/);
     assert.match(a[0], /rel="[^"]*\bnoopener\b[^"]*"/);
   }
   const insta = anchors.find((a) => a[1].includes("instagram"))[0];
   assert.match(insta, /rel="noopener noreferrer"/);
-  assert.doesNotMatch(markup, /(?:src|href)="https?:\/\/(?!www\.instagram\.com|bythe\.tech)/);
+  assert.doesNotMatch(markup, /(?:src|href)="https?:\/\/(?!www\.instagram\.com|bythe\.tech|wa\.me\/554199104986|www\.google\.com\/maps)/);
 });
 
 // Assinatura BYTHE: ver .claude/especialistas/assinatura/ASSINATURA-BYTHE.md. Estes dois testes refletem a referência
 // e hoje divergem do HTML (marcados como todo para não mascarar a divergência nem travar a suíte).
-test("assinatura BYTHE no footer: link bythe.tech em nova aba com rel='noopener nofollow'", { todo: "HTML usa rel=noopener noreferrer; a referência exige noopener nofollow" }, () => {
+test("assinatura BYTHE no footer: logo, nome acessível e rel corretos", () => {
   const footer = markup.match(/<footer[\s\S]*<\/footer>/)[0];
-  const a = footer.match(/<a\b[^>]*href="https:\/\/bythe\.tech[^"]*"[^>]*>/);
-  assert.ok(a, "link bythe.tech ausente no footer");
-  assert.match(a[0], /target="_blank"/);
-  assert.match(a[0], /rel="noopener nofollow"/);
-  assert.doesNotMatch(a[0], /noreferrer/);
-  assert.match(footer, /Desenvolvido por/i);
-  assert.equal((markup.match(/bythe\.tech/g) || []).length, 1, "link do selo não deve se repetir");
+  const link = footer.match(/<a\b[^>]*href="https:\/\/bythe\.tech"[^>]*>/)[0];
+  assert.match(link, /target="_blank" rel="noopener nofollow"/);
+  assert.match(link, /aria-label="Desenvolvido por BYTHE — visitar bythe.tech \(abre em nova aba\)"/);
+  assert.match(footer, /<img src="assets\/bythe-logo\.svg" alt=""/);
+  assert.equal((markup.match(/href="https:\/\/bythe\.tech"/g) || []).length, 1);
 });
 
-test("assinatura BYTHE: nome acessível, UTM e logo oficial (referência)", { todo: "divergência com ASSINATURA-BYTHE.md: sem UTM, sem logo oficial, aria-label diferente" }, () => {
-  const footer = markup.match(/<footer[\s\S]*<\/footer>/)[0];
-  const a = footer.match(/<a\b[^>]*href="https:\/\/bythe\.tech[^"]*"[^>]*>/)[0];
-  assert.match(a, /utm_source=[^&"]+&(?:amp;)?utm_medium=credito-rodape&(?:amp;)?utm_campaign=assinatura/);
-  assert.match(a, /aria-label="Desenvolvido por BYTHE[^"]*abre em nova aba/);
-  assert.match(footer, /<img[^>]*alt=""[^>]*bythe|bythe-logo/i);
+test("identidade Isabele: logotipos, favicon e marca d’água em arquivos locais", () => {
+  assert.match(markup, /<a class="brand"[^>]*aria-label="Isabele Mariano, início"><img src="assets\/isabele-assinatura\.svg" alt=""/);
+  assert.match(markup, /<h1 id="hero-title"><img src="assets\/isabele-logotipo-vertical\.svg" alt="Isabele Mariano"/);
+  assert.match(markup, /class="footer__signature" src="assets\/isabele-assinatura\.svg"/);
+  assert.match(markup, /rel="icon" type="image\/svg\+xml" href="assets\/isabele-favicon\.svg"/);
+  assert.match(css, /url\("assets\/isabele-simbolo\.svg"\)/);
+  assert.doesNotMatch(markup, /assets\/monogram\.svg|>IM</);
+  for (const file of ["isabele-assinatura.svg", "isabele-simbolo.svg", "isabele-logotipo-vertical.svg"]) {
+    const vector = read("assets/" + file);
+    assert.match(vector, /<path\b/);
+    assert.doesNotMatch(vector, /<(?:image|text)\b/);
+  }
+});
+
+test("crédito na demonstração não tem parâmetros de rastreamento", () => {
+  assert.doesNotMatch(markup, /utm_source|utm_medium|utm_campaign/);
 });
 
 // ---------- HTML: estrutura e acessibilidade ----------
-test("CTA 'Consultar avaliação' leva ao #contato; contato avisa que agenda não está ativa", () => {
-  const ctas = [...markup.matchAll(/<a[^>]*href="#contato"[^>]*data-scroll-contact[^>]*>\s*Consultar avaliação/g)];
-  assert.equal(ctas.length, 2, "CTA no header e no hero");
-  assert.match(markup, /<h2 id="contato-title" tabindex="-1">Consultar avaliação<\/h2>/);
-  assert.match(markup, /agenda pelo site ainda não está ativa/i);
+test("CTA leva ao contato profissional, sem agendamento no site", () => {
+  assert.equal((markup.match(/href="https:\/\/wa\.me\/554199104986\?text=[^"]*" target="_blank" rel="noopener noreferrer"/g) || []).length >= 3, true, "CTAs de avaliação vão ao WhatsApp");
+  assert.match(markup, /<h2 id="contato-title" tabindex="-1">/);
+  assert.match(markup, /<section[^>]*id="contato"[\s\S]*?href="https:\/\/www\.instagram\.com\/draisabelemariano\//);
+  assert.match(markup, /O site não recebe agendamentos/);
 });
 
 test("menu: sem item para o comparador; âncoras principais presentes", () => {
   const nav = markup.match(/<nav class="nav" aria-label="Principal">[\s\S]*?<\/nav>/)[0];
   const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(hrefs, ["#temas", "#sobre", "#avaliacao", "#atendimento", "#faq"]);
+  assert.deepEqual(hrefs, ["#topo", "#temas", "#sobre", "#contato"]);
 });
 
-test("comparador: oculto (hidden + CSS), fora do menu, sem imagens existentes e com controle acessível", () => {
-  const sec = markup.match(/<section[^>]*id="comparador"[^>]*>/)[0];
-  assert.match(sec, /\shidden(\s|>)/);
-  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
-  assert.doesNotMatch(markup.match(/<nav[\s\S]*?<\/nav>/)[0], /comparador/);
-  const imgs = [...markup.match(/<section[^>]*id="comparador"[\s\S]*?<\/section>/)[0].matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
-  assert.equal(imgs.length, 2);
-  for (const i of imgs) {
-    const src = i.match(/src="([^"]+)"/)[1];
-    assert.ok(!exists(src), `imagem de comparador não deveria existir: ${src}`);
-    assert.match(i, /loading="lazy"/);
-    assert.match(i, /\swidth="800"\s+height="1000"/);
-    assert.match(i, /\salt="[^"]+"/);
-  }
-  assert.match(markup, /<input class="slider__range" type="range" min="0" max="100"[^>]*aria-label="[^"]+"[^>]*aria-valuetext="[^"]+"/);
-  assert.match(markup, /data-slider data-label-a="Antes" data-label-b="Depois"/);
-  assert.equal((markup.match(/data-slider/g) || []).length, 1);
+test("comparador ausente da página e disponível apenas na fixture", () => {
+  const fixture = read("tests/fixtures/comparador.html");
+  const componentCss = read("comparador.css");
+  assert.doesNotMatch(markup, /data-slider|assets\/comparador\//);
+  assert.ok(!exists("assets/comparador"));
+  assert.match(fixture, /<label for="compare-range">Comparar antes e depois<\/label>/);
+  assert.match(fixture, /id="compare-range" type="range" min="0" max="100"/);
+  assert.match(fixture, /aria-describedby="compare-hint"/);
+  assert.equal((fixture.match(/<figure class="slider__/g) || []).length, 2);
+  assert.match(componentCss, /grid-template-columns: repeat\(2,/);
+  assert.match(componentCss, /\.is-interactive .slider__before[^\n]*clip-path/);
 });
 
 test("toda imagem tem alt e dimensões; SVGs decorativos ocultos; seções rotuladas", () => {
@@ -359,7 +363,7 @@ test("toda imagem tem alt e dimensões; SVGs decorativos ocultos; seções rotul
 });
 
 test("landmarks, nav rotulado, skip link", () => {
-  assert.match(markup, /<main id="conteudo">/);
+  assert.match(markup, /<main id="conteudo" tabindex="-1">/);
   assert.match(markup, /<header[\s>]/);
   assert.match(markup, /<footer[\s>]/);
   assert.match(markup, /<nav class="nav" aria-label="Principal">/);
@@ -371,15 +375,15 @@ test("landmarks, nav rotulado, skip link", () => {
 test("FAQ usa <details>/<summary> nativos, com perguntas essenciais", () => {
   const n = (markup.match(/<details>/g) || []).length;
   assert.equal(n, (markup.match(/<summary>/g) || []).length);
-  assert.ok(n >= 6, `FAQ com ${n} itens`);
+  assert.ok(n >= 4, `FAQ com ${n} itens`);
   assert.doesNotMatch(markup, /<details[^>]*\sopen/);
-  for (const q of ["Atende no Vale do Ribeira", "A avaliação garante algum resultado", "O site mostra resultados de pacientes", "O site coleta meus dados"]) {
+  for (const q of ["Onde acontece o atendimento", "A avaliação garante algum resultado"]) {
     assert.ok(markup.includes(q), q);
   }
 });
 
 test("demonstração: aviso fixo, marcas no hero e rodapé", () => {
-  assert.match(markup, /class="notice" role="note"/);
+  assert.match(markup, /class="notice"/);
   assert.match(css, /\.top\s*\{[^}]*position:\s*sticky/);
   assert.match(markup, /demo-tag--hero">Demonstração/);
   assert.match(markup, /demo-tag--footer">Demonstração/);
@@ -393,24 +397,23 @@ test("css: prefers-reduced-motion respeitado e sem fontes/URLs externas", () => 
 
 // ---------- Conteúdo: promessas, dados, saúde/estética ----------
 test("conteúdo: temas, CRF pendente, atendimento e Vale do Ribeira sob consulta sem endereço", () => {
-  for (const t of ["Lábios", "Rinomodelação", "Botox", "Pele acneica", "Hidratação"]) assert.ok(markup.includes(t), t);
+  for (const t of ["Lábios", "Rinomodelação", "Botox"]) assert.ok(markup.includes(t), t);
   assert.match(markup, /CRF 36998/);
-  assert.match(markup, /validação pendente/);
+  assert.match(markup, /validação pendente/i);
   assert.match(markup, /UF não informada/);
   assert.doesNotMatch(markup, /\b(PR|SP)\b.*CRF|CRF[-/ ]?(PR|SP)/); // UF do CRF não inferida
-  assert.match(markup, /Centro, Curitiba/);
-  const vale = markup.match(/<strong>Vale do Ribeira<\/strong><span>([^<]*)<\/span>/);
+  assert.match(markup, /Consultório no Centro: Rua Ébano Pereira, 60, sala 802/);
+  const vale = markup.match(/<dt>Vale do Ribeira<\/dt><dd>([^<]*)<\/dd>/);
   assert.ok(vale, "item Vale do Ribeira");
   assert.match(vale[1], /Sob consulta/);
-  assert.match(markup, /Não há endereço definido na região/);
-  assert.doesNotMatch(markup, /\b(Rua|Av\.|Avenida|Travessa|Rodovia|Estrada|Alameda|Praça)\s+[A-ZÁÉÍÓÚ]/); // sem endereço inventado
+  assert.doesNotMatch(markup.replace(/Rua Ébano Pereira, 60, sala 802/g, "").replace(/Mapa: Rua Ébano Pereira, 60, Centro, Curitiba/g, "").replace(/Rua\+%C3%89bano\+Pereira/, ""), /\b(Rua|Av\.|Avenida|Travessa|Rodovia|Estrada|Alameda|Praça)\s+[A-ZÁÉÍÓÚ]/); // só o endereço informado pelo Victor
 });
 
 test("conteúdo: sem telefone, CEP, e-mail, WhatsApp, preço, depoimento ou promessa de resultado", () => {
-  assert.doesNotMatch(visible, /\(?\d{2}\)?\s?9?\d{4}-?\d{4}/);            // telefone
-  assert.doesNotMatch(visible, /\b\d{5}-?\d{3}\b/);                       // CEP
+  assert.doesNotMatch(visible.replace(/\+55 41 9910-4986/g, "").replace(/554199104986/g, ""), /\(?\d{2}\)?\s?9?\d{4}-?\d{4}/); // telefone (só o WhatsApp informado pelo Victor)
+  assert.doesNotMatch(visible.replace(/80410-240/g, ""), /\b\d{5}-?\d{3}\b/); // CEP (só o endereço informado)
   assert.doesNotMatch(visible, /[\w.+-]+@[\w-]+\.\w{2,}/);                // e-mail
-  assert.doesNotMatch(markup, /href="(?:tel|mailto|https?:\/\/(?:wa\.me|api\.whatsapp|web\.whatsapp))/i);
+  assert.doesNotMatch(markup.replaceAll("https://wa.me/554199104986", ""), /href="(?:tel|mailto|https?:\/\/(?:wa\.me|api\.whatsapp|web\.whatsapp))/i);
   assert.doesNotMatch(visible, /R\$\s?\d/);                               // preço
   assert.doesNotMatch(visible, /depoimento|testemunho|avaliações? de clientes|nossos pacientes|cases?\b/i);
   assert.doesNotMatch(visible, /resultado garantido|resultados? garantidos?|garantimos|garantia de resultado|milagr|100%\s*(seguro|natural|eficaz)|sem dor|definitivo|rejuvenesc/i);
@@ -419,18 +422,26 @@ test("conteúdo: sem telefone, CEP, e-mail, WhatsApp, preço, depoimento ou prom
 
 test("conteúdo: nenhum 'antes e depois' visível fora da seção oculta; avisos de ausência de resultados", () => {
   assert.doesNotMatch(visible, /antes e depois|antes\/depois/i);
-  assert.match(markup, /sem resultado clínico/i);
   assert.match(markup, /Resultados variam de pessoa para pessoa/);
 });
 
-test("repositório não contém imagens de paciente ou foto de qualquer tipo", () => {
+test("rasters locais se limitam à textura e aos retratos privados ignorados pelo Git", () => {
   const walk = (dir) => readdirSync(dir).flatMap((n) => {
-    if ([".git", "node_modules"].includes(n)) return [];
+    if ([".git", "node_modules", "dist", ".preview-private"].includes(n)) return [];
     const p = path.join(dir, n);
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
   const raster = walk(root).filter((p) => /\.(jpe?g|png|webp|avif|gif|heic|bmp|tiff?)$/i.test(p));
-  assert.deepEqual(raster.map((p) => path.relative(root, p)), []);
+  const localRasters = raster.map((file) => path.relative(root, file).split(path.sep).join("/"))
+    .filter((file) => !/^assets\/(?:papel-editorial|ref-(?:hero|vial|lips|profile|ambience))\.webp$/.test(file))
+    .filter((file) => !/^assets\/isabele-favicon-(?:32|180)\.png$/.test(file));
+  const legacy = ["assets/hero-isabele-pose-480.webp", "assets/hero-isabele-pose-640.webp", "assets/hero-isabele-pose.jpg", "assets/hero-isabele.webp", "assets/hero-isabele-800.webp", "assets/hero-isabele.jpg"];
+  assert.deepEqual(localRasters.filter((file) => !privatePortraits.includes(file) && !legacy.includes(file)), []);
+  const toIgnore = localRasters.filter((file) => !privatePortraits.includes(file)); // retratos da Isabele foram autorizados para publicação
+  if (toIgnore.length) {
+    const ignored = execFileSync("git", ["check-ignore", "--", ...toIgnore], { cwd: root, encoding: "utf8" });
+    assert.deepEqual(ignored.trim().split(/\r?\n/).sort(), toIgnore.sort());
+  }
 });
 
 // ---------- Cabeçalhos, robots, CSP ----------

@@ -1,6 +1,6 @@
 /* Isabele Mariano Estética Avançada — demonstração.
    Sem dependências, sem rede, sem analytics. As funções puras são exportadas
-   para teste em Node (tests/main.test.mjs). */
+   para teste em Node (tests/site.test.mjs). */
 (function (root) {
   "use strict";
 
@@ -33,9 +33,9 @@
     range.addEventListener("input", update);
     range.addEventListener("change", update);
 
-    // Clique/toque em qualquer ponto do palco também move o controle.
+    // O click também cobre toques; o navegador cancela o gesto durante rolagem.
     if (stage) {
-      stage.addEventListener("pointerdown", function (e) {
+      stage.addEventListener("click", function (e) {
         if (e.target === range || !stage.getBoundingClientRect) return;
         var rect = stage.getBoundingClientRect();
         if (!rect.width) return;
@@ -45,6 +45,7 @@
     }
 
     update();
+    if (container.classList) container.classList.add("is-interactive");
     return { update: update };
   }
 
@@ -63,10 +64,11 @@
   function initContactScroll(links, target, win) {
     if (!target || !links) return;
     win = win || root;
-    var reduce = win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches;
     Array.prototype.forEach.call(links, function (link) {
       link.addEventListener("click", function (e) {
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
+        var reduce = win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches;
         target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
         var heading = target.querySelector("h2");
         if (heading) heading.focus({ preventScroll: true });
@@ -77,11 +79,7 @@
 
   function initReveal(doc, win) {
     var items = doc.querySelectorAll("[data-reveal]");
-    Array.prototype.forEach.call(items, function (el) { el.classList.add("reveal"); });
-    if (!("IntersectionObserver" in win)) {
-      Array.prototype.forEach.call(items, function (el) { el.classList.add("is-in"); });
-      return;
-    }
+    if (!("IntersectionObserver" in win) || (win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
     var io = new win.IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) { entry.target.classList.add("is-in"); io.unobserve(entry.target); }
@@ -90,8 +88,25 @@
     Array.prototype.forEach.call(items, function (el) { io.observe(el); });
   }
 
+  function initMap(doc) {
+    var box = doc.querySelector("[data-map]");
+    if (!box) return;
+    var btn = box.querySelector("button");
+    var src = box.getAttribute("data-src");
+    if (!btn || !src) return;
+    btn.addEventListener("click", function () {
+      var frame = doc.createElement("iframe");
+      frame.src = src;
+      frame.title = "Mapa: Rua Ébano Pereira, 60, Centro, Curitiba";
+      frame.loading = "lazy";
+      frame.referrerPolicy = "no-referrer";
+      box.replaceChild(frame, btn);
+    });
+  }
+
   function init(doc, win) {
     doc.documentElement.classList.add("js");
+    initMap(doc);
     initSlider(doc.querySelector("[data-slider]"));
     Array.prototype.forEach.call(doc.querySelectorAll("[data-hero]"), initHeroFallback);
     initContactScroll(doc.querySelectorAll("[data-scroll-contact]"), doc.getElementById("contato"), win);

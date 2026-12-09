@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Teste local do comparador</title>
+  <link rel="stylesheet" href="../../styles.css">
+  <link rel="stylesheet" href="../../comparador.css">
+  <script defer src="../../main.js"></script>
+</head>
+<body>
+  <main class="wrap section">
+    <h1>Teste do comparador</h1>
+    <p>Formas abstratas. Esta página de teste não integra a demonstração.</p>
+    <div class="slider" data-slider data-label-a="Antes" data-label-b="Depois">
+      <div class="slider__stage">
+        <figure class="slider__after">
+          <svg viewBox="0 0 400 500" role="img" aria-label="Triângulo em fundo chocolate"><path fill="#342017" d="M0 0h400v500H0z"/><path fill="#f6ebdc" d="m200 100 130 270H70z"/></svg>
+          <figcaption>Depois</figcaption>
+        </figure>
+        <figure class="slider__before">
+          <svg viewBox="0 0 400 500" role="img" aria-label="Círculo em fundo marfim"><path fill="#f6ebdc" d="M0 0h400v500H0z"/><circle fill="#342017" cx="200" cy="250" r="125"/></svg>
+          <figcaption>Antes</figcaption>
+        </figure>
+        <span class="slider__line" aria-hidden="true"></span>
+      </div>
+      <div class="slider__controls">
+        <div class="slider__legend" aria-hidden="true"><span>Antes</span><span>Depois</span></div>
+        <label for="compare-range">Comparar antes e depois</label>
+        <input class="slider__range" id="compare-range" type="range" min="0" max="100" step="1" value="50" aria-describedby="compare-hint">
+        <p class="slider__hint" id="compare-hint">Toque na imagem, mova o controle ou use as setas. Home e End mostram cada composição inteira.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
