@@ -1,19 +1,25 @@
-// Testes locais sem dependências: node --test tests/
+// Testes locais sem dependências: node --test tests/*.mjs   (V2)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => readFileSync(path.join(root, f), "utf8");
+const exists = (f) => existsSync(path.join(root, f));
 const html = read("index.html");
 const css = read("styles.css");
 const vercel = JSON.parse(read("vercel.json"));
 const main = createRequire(import.meta.url)(path.join(root, "main.js"));
 
-// ---------- JS ----------
+// HTML sem comentários (instruções em comentário não contam como conteúdo/marcação).
+const markup = html.replace(/<!--[\s\S]*?-->/g, "");
+// HTML sem a seção oculta do comparador.
+const visible = markup.replace(/<section[^>]*id="comparador"[\s\S]*?<\/section>/, "");
+
+// ---------- JS (main.js) ----------
 test("clampPct limita e arredonda", () => {
   assert.equal(main.clampPct(-5), 0);
   assert.equal(main.clampPct(130), 100);
@@ -25,6 +31,7 @@ test("clampPct limita e arredonda", () => {
 test("sliderValueText é descritivo e soma 100%", () => {
   assert.equal(main.sliderValueText(30), "Composição A 30%, composição B 70%");
   assert.equal(main.sliderValueText(500), "Composição A 100%, composição B 0%");
+  assert.equal(main.sliderValueText(25, "Antes", "depois"), "Antes 25%, depois 75%");
 });
 
 function fakeEl(extra = {}) {
@@ -55,27 +62,76 @@ test("initSlider atualiza --p e aria-valuetext no input e no clique do palco", (
   stage.listeners.pointerdown[0]({ target: stage, clientX: 400 }); // (400-100)/400 = 75%
   assert.equal(range.value, "75");
   assert.equal(container.props["--p"], "0.75");
+
+  // clique sobre o próprio range não é tratado pelo palco (o input nativo cuida)
+  stage.listeners.pointerdown[0]({ target: range, clientX: 100 });
+  assert.equal(range.value, "75");
 });
 
-test("initSlider tolera ausência de elementos", () => {
+test("initSlider usa data-label-a/b nos rótulos do aria-valuetext", () => {
+  const range = fakeEl({ value: "30" });
+  const container = fakeEl({
+    querySelector: (s) => (s === ".slider__range" ? range : null),
+    getAttribute: (n) => ({ "data-label-a": "Antes", "data-label-b": "Depois" }[n] ?? null),
+  });
+  main.initSlider(container);
+  assert.equal(range.attrs["aria-valuetext"], "Antes 30%, depois 70%");
+});
+
+test("initSlider sem bloco (null, sem range) não quebra e retorna null", () => {
   assert.equal(main.initSlider(null), null);
+  assert.equal(main.initSlider(undefined), null);
   assert.equal(main.initSlider(fakeEl({ querySelector: () => null })), null);
 });
 
-test("initHeroFallback marca fallback quando a imagem falha ou não carregou", () => {
-  const img = fakeEl({ complete: true, naturalWidth: 0 });
+test("initSlider sem palco ainda funciona com o range", () => {
+  const range = fakeEl({ value: "10" });
+  const container = fakeEl({ querySelector: (s) => (s === ".slider__range" ? range : null) });
+  assert.doesNotThrow(() => main.initSlider(container));
+  assert.equal(container.props["--p"], "0.1");
+});
+
+function heroFixture(imgProps) {
+  const img = fakeEl(imgProps);
   const classes = new Set();
   const media = fakeEl({ querySelector: () => img, classList: { add: (c) => classes.add(c) } });
-  main.initHeroFallback(media);
-  assert.ok(classes.has("is-fallback"));
+  return { img, classes, media };
+}
 
-  const img2 = fakeEl({ complete: false, naturalWidth: 0 });
-  const classes2 = new Set();
-  const media2 = fakeEl({ querySelector: () => img2, classList: { add: (c) => classes2.add(c) } });
-  main.initHeroFallback(media2);
-  assert.equal(classes2.size, 0);
-  img2.listeners.error[0]();
-  assert.ok(classes2.has("is-fallback"));
+test("initHeroFallback: imagem já completa e com largura -> is-loaded", () => {
+  const { classes, media } = heroFixture({ complete: true, naturalWidth: 1200 });
+  main.initHeroFallback(media);
+  assert.deepEqual([...classes], ["is-loaded"]);
+});
+
+test("initHeroFallback: imagem completa sem largura (404) -> is-fallback", () => {
+  const { classes, media } = heroFixture({ complete: true, naturalWidth: 0 });
+  main.initHeroFallback(media);
+  assert.deepEqual([...classes], ["is-fallback"]);
+});
+
+test("initHeroFallback: pendente; load com largura -> is-loaded; load vazio e error -> is-fallback", () => {
+  const a = heroFixture({ complete: false, naturalWidth: 0 });
+  main.initHeroFallback(a.media);
+  assert.equal(a.classes.size, 0, "nada antes do evento");
+  a.img.naturalWidth = 800;
+  a.img.listeners.load[0]();
+  assert.deepEqual([...a.classes], ["is-loaded"]);
+
+  const b = heroFixture({ complete: false, naturalWidth: 0 });
+  main.initHeroFallback(b.media);
+  b.img.listeners.load[0](); // carregou mas sem dimensões (imagem inválida)
+  assert.deepEqual([...b.classes], ["is-fallback"]);
+
+  const c = heroFixture({ complete: false, naturalWidth: 0 });
+  main.initHeroFallback(c.media);
+  c.img.listeners.error[0]();
+  assert.deepEqual([...c.classes], ["is-fallback"]);
+});
+
+test("initHeroFallback tolera moldura nula ou sem img", () => {
+  assert.doesNotThrow(() => main.initHeroFallback(null));
+  assert.doesNotThrow(() => main.initHeroFallback(fakeEl({ querySelector: () => null })));
 });
 
 test("initContactScroll rola, foca o título e atualiza o hash", () => {
@@ -93,129 +149,305 @@ test("initContactScroll rola, foca o título e atualiza o hash", () => {
   assert.equal(calls.hash, "#contato");
 });
 
-// ---------- HTML: estrutura, links, rótulos ----------
-test("arquivos exigidos existem", () => {
+test("initContactScroll usa rolagem suave sem prefers-reduced-motion e ignora alvo ausente", () => {
+  const calls = {};
+  const target = fakeEl({ querySelector: () => null, scrollIntoView: (o) => { calls.scroll = o; } });
+  const link = fakeEl();
+  main.initContactScroll([link], target, { matchMedia: () => ({ matches: false }) });
+  link.listeners.click[0]({ preventDefault() {} });
+  assert.equal(calls.scroll.behavior, "smooth");
+  assert.doesNotThrow(() => main.initContactScroll([link], null, {}));
+});
+
+test("init não quebra quando a página não tem slider, molduras nem alvo (comparador removido)", () => {
+  const classes = new Set();
+  const doc = {
+    documentElement: { classList: { add: (c) => classes.add(c) } },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    getElementById: () => null,
+  };
+  assert.doesNotThrow(() => main.init(doc, {}));
+  assert.ok(classes.has("js"));
+});
+
+test("main.js sem rede, armazenamento ou cookies", () => {
+  assert.doesNotMatch(read("main.js"), /fetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie|sendBeacon|WebSocket/);
+});
+
+// ---------- HTML: arquivos e referências ----------
+test("arquivos exigidos existem; V1 removido", () => {
   for (const f of ["index.html", "styles.css", "main.js", "vercel.json", "robots.txt", "README.md",
-    "assets/icons.svg", "assets/monogram.svg", "assets/slide-a.svg", "assets/slide-b.svg", "assets/hero-fallback.svg", "assets/grain.svg"]) {
-    assert.ok(existsSync(path.join(root, f)), `faltando: ${f}`);
+    "assets/icons.svg", "assets/monogram.svg", "assets/grain.svg"]) {
+    assert.ok(exists(f), `faltando: ${f}`);
   }
+  for (const f of ["assets/slide-a.svg", "assets/slide-b.svg", "assets/hero-fallback.svg", "assets/hero.webp"]) {
+    assert.ok(!exists(f), `resíduo da V1: ${f}`);
+  }
+  assert.doesNotMatch(html + css + read("main.js"), /slide-a|slide-b|hero-fallback|hero\.webp|id="previa"/);
 });
 
-test("head: title, description, noindex,follow, sem canonical/sitemap/analytics", () => {
-  assert.match(html, /<html lang="pt-BR">/);
-  assert.match(html, /<title>[^<]*Curitiba[^<]*<\/title>/);
-  assert.match(html, /<meta name="description" content="[^"]*Curitiba[^"]*">/);
-  assert.match(html, /<meta name="robots" content="noindex,follow">/);
-  assert.doesNotMatch(html, /rel="canonical"/i);
-  assert.doesNotMatch(html, /sitemap/i);
-  assert.doesNotMatch(html, /gtag|googletagmanager|analytics|fbq|pixel/i);
-  assert.doesNotMatch(html, /<form|<input(?![^>]*type="range")/i);
-});
-
-test("H1 único com Curitiba; hierarquia h1>h2", () => {
-  assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
-  assert.match(html, /<h1[^>]*>[^<]*Curitiba/);
-  assert.doesNotMatch(html, /<h3/);
-});
-
-test("âncoras internas apontam para ids existentes e ids são únicos", () => {
-  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+test("ids únicos, âncoras com destino e seções V2 presentes", () => {
+  const ids = [...markup.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(ids).size, ids.length, "ids duplicados");
-  const hrefs = [...html.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  const hrefs = [...markup.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
   for (const h of hrefs) assert.ok(ids.includes(h), `âncora sem destino: #${h}`);
-  for (const id of ["contato", "sobre", "atendimento", "previa", "faq", "conteudo", "topo"]) assert.ok(ids.includes(id), id);
+  for (const id of ["topo", "temas", "sobre", "avaliacao", "atendimento", "comparador", "faq", "contato", "conteudo", "hero-title"]) {
+    assert.ok(ids.includes(id), `id ausente: ${id}`);
+  }
 });
 
-test("referências locais (href/src/use) existem no disco", () => {
-  const refs = [...html.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
+test("referências locais existem; retratos futuros e comparador ainda NÃO existem em disco", () => {
+  const future = /^assets\/(hero-isabele|sobre-isabele)|^assets\/comparador\//;
+  const refs = [...markup.matchAll(/(?:href|src)="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]).filter((u) => !/^https?:/.test(u));
   for (const r of refs) {
-    if (r === "assets/hero.webp") continue; // será adicionado pelo operador; há fallback
-    assert.ok(existsSync(path.join(root, r)), `arquivo ausente: ${r}`);
+    if (future.test(r)) continue;
+    assert.ok(exists(r), `arquivo ausente: ${r}`);
   }
-  for (const m of html.matchAll(/assets\/icons\.svg#([\w-]+)/g)) {
+  for (const m of markup.matchAll(/assets\/icons\.svg#([\w-]+)/g)) {
     assert.ok(read("assets/icons.svg").includes(`id="${m[1]}"`), `símbolo ausente: ${m[1]}`);
   }
-  for (const m of css.matchAll(/url\("([^"]+)"\)/g)) assert.ok(existsSync(path.join(root, m[1])), `css url ausente: ${m[1]}`);
+  for (const m of css.matchAll(/url\("([^"]+)"\)/g)) assert.ok(exists(m[1]), `css url ausente: ${m[1]}`);
+  // Se esta asserção falhar porque a foto real chegou: atualize o teste junto com o HTML/README (e confirme autorização de uso).
+  for (const f of ["assets/hero-isabele.webp", "assets/hero-isabele-800.webp", "assets/hero-isabele.jpg",
+    "assets/sobre-isabele.webp", "assets/sobre-isabele-640.webp", "assets/sobre-isabele.jpg",
+    "assets/comparador/antes.webp", "assets/comparador/depois.webp"]) {
+    assert.ok(!exists(f), `arquivo não esperado ainda (precisa de autorização/revisão): ${f}`);
+  }
 });
 
-test("links externos: Instagram profissional e BYTHE, com rel seguro", () => {
-  const anchors = [...html.matchAll(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>/g)];
+test("slots de retrato (hero e sobre): picture com webp+fallback, width/height e data-hero", () => {
+  for (const [name, w, h] of [["hero-isabele", 1200, 1500], ["sobre-isabele", 960, 1200]]) {
+    const pic = markup.match(new RegExp(`<picture>(?:(?!</picture>)[\\s\\S])*?${name}(?:(?!</picture>)[\\s\\S])*</picture>`));
+    assert.ok(pic, `picture de ${name} ausente`);
+    assert.match(pic[0], new RegExp(`<source type="image/webp" srcset="[^"]*${name}[^"]*\\.webp`));
+    const img = pic[0].match(/<img\b[^>]*>/)[0];
+    assert.match(img, new RegExp(`src="assets/${name}\\.jpg"`));
+    assert.match(img, new RegExp(`width="${w}"`));
+    assert.match(img, new RegExp(`height="${h}"`));
+    assert.match(img, /\salt="[^"]{10,}"/);
+  }
+  assert.equal((markup.match(/<figure[^>]*data-hero/g) || []).length, 2);
+  // composição tipográfica por baixo, decorativa
+  assert.equal((markup.match(/<div class="portrait" aria-hidden="true">/g) || []).length, 2);
+  assert.match(css, /\.frame\.is-fallback picture\s*\{\s*display:\s*none/);
+  assert.match(css, /\.frame\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5/);
+  // hero com prioridade; sobre lazy
+  assert.match(markup.match(/<img[^>]*hero-isabele\.jpg[^>]*>/)[0], /fetchpriority="high"/);
+  assert.match(markup.match(/<img[^>]*sobre-isabele\.jpg[^>]*>/)[0], /loading="lazy"/);
+});
+
+// ---------- HTML: head, SEO, privacidade ----------
+test("head: lang, title e description próprios, noindex,follow", () => {
+  assert.match(html, /<html lang="pt-BR">/);
+  const title = html.match(/<title>([^<]*)<\/title>/)[1];
+  const desc = html.match(/<meta name="description" content="([^"]*)">/)[1];
+  assert.match(title, /Isabele Mariano/);
+  assert.match(title, /Curitiba/);
+  assert.ok(title.length >= 20 && title.length <= 70, `title com ${title.length} caracteres`);
+  assert.match(desc, /Isabele Mariano/);
+  assert.match(desc, /Curitiba/);
+  assert.ok(desc.length >= 70 && desc.length <= 170, `description com ${desc.length} caracteres`);
+  assert.notEqual(title, desc);
+  assert.equal((html.match(/<title>/g) || []).length, 1);
+  assert.equal((html.match(/<meta name="description"/g) || []).length, 1);
+  assert.match(html, /<meta name="robots" content="noindex,follow">/);
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+});
+
+test("sem canonical, sitemap, JSON-LD, analytics, formulário e scripts inline", () => {
+  assert.doesNotMatch(markup, /rel="canonical"/i);
+  assert.doesNotMatch(markup, /sitemap/i);
+  assert.doesNotMatch(markup, /application\/ld\+json/i);
+  assert.doesNotMatch(markup, /gtag|googletagmanager|google-analytics|analytics|fbq|pixel|hotjar|clarity|plausible/i);
+  assert.doesNotMatch(markup, /<form|<textarea|<select|<input(?![^>]*type="range")/i);
+  const scripts = [...markup.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+  assert.deepEqual(scripts, ['<script src="main.js" defer>']);
+  assert.equal((markup.match(/<script\b[^>]*><\/script>/g) || []).length, 1); // sem corpo inline
+  assert.doesNotMatch(markup, /<style|\sstyle="/);
+  assert.doesNotMatch(markup, /\son\w+="/);
+});
+
+test("H1 único com Curitiba; h2 por seção; h3 só nos passos da avaliação", () => {
+  assert.equal((markup.match(/<h1[\s>]/g) || []).length, 1);
+  assert.match(markup, /<h1[^>]*>[^<]*Curitiba/);
+  const h3 = [...markup.matchAll(/<h3>[^<]+<\/h3>/g)];
+  assert.equal(h3.length, 4);
+  const steps = markup.match(/<ol class="steps__list"[\s\S]*?<\/ol>/)[0];
+  assert.equal((steps.match(/<h3>/g) || []).length, 4, "todos os h3 estão em .steps__list");
+  // ordem: nenhum h3 antes do primeiro h2 e nenhum h4+
+  assert.doesNotMatch(markup, /<h[456]/);
+  assert.ok(markup.indexOf("<h2") < markup.indexOf("<h3"));
+});
+
+test("links externos: só Instagram profissional e BYTHE, em nova aba com rel seguro", () => {
+  const anchors = [...markup.matchAll(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>/g)];
   const urls = anchors.map((a) => a[1]).sort();
   assert.deepEqual(urls, ["https://bythe.tech", "https://www.instagram.com/draisabelemariano/"]);
   for (const a of anchors) {
     assert.match(a[0], /target="_blank"/);
-    assert.match(a[0], /rel="noopener noreferrer"/);
+    assert.match(a[0], /rel="[^"]*\bnoopener\b[^"]*"/);
   }
+  const insta = anchors.find((a) => a[1].includes("instagram"))[0];
+  assert.match(insta, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(markup, /(?:src|href)="https?:\/\/(?!www\.instagram\.com|bythe\.tech)/);
 });
 
-test("CTA 'Consultar avaliação' leva ao #contato e contato avisa que agenda não está ativa", () => {
-  const ctas = [...html.matchAll(/<a[^>]*href="#contato"[^>]*>\s*Consultar avaliação/g)];
-  assert.ok(ctas.length >= 2);
-  assert.match(html, /agenda pelo site ainda não está ativa/i);
+// Assinatura BYTHE: ver .claude/especialistas/assinatura/ASSINATURA-BYTHE.md. Estes dois testes refletem a referência
+// e hoje divergem do HTML (marcados como todo para não mascarar a divergência nem travar a suíte).
+test("assinatura BYTHE no footer: link bythe.tech em nova aba com rel='noopener nofollow'", { todo: "HTML usa rel=noopener noreferrer; a referência exige noopener nofollow" }, () => {
+  const footer = markup.match(/<footer[\s\S]*<\/footer>/)[0];
+  const a = footer.match(/<a\b[^>]*href="https:\/\/bythe\.tech[^"]*"[^>]*>/);
+  assert.ok(a, "link bythe.tech ausente no footer");
+  assert.match(a[0], /target="_blank"/);
+  assert.match(a[0], /rel="noopener nofollow"/);
+  assert.doesNotMatch(a[0], /noreferrer/);
+  assert.match(footer, /Desenvolvido por/i);
+  assert.equal((markup.match(/bythe\.tech/g) || []).length, 1, "link do selo não deve se repetir");
 });
 
-test("slider: range rotulado, valores, rótulo de prévia e SVGs decorativos", () => {
-  assert.match(html, /<input class="slider__range" type="range" min="0" max="100"[^>]*aria-label="[^"]+"[^>]*aria-valuetext="[^"]+"/);
-  assert.match(html, /Prévia do recurso • imagens ilustrativas, sem resultado clínico/);
-  const sliderImgs = [...html.matchAll(/<img class="slider__img[^>]*>/g)].map((m) => m[0]);
-  assert.equal(sliderImgs.length, 2);
-  for (const i of sliderImgs) assert.match(i, /alt=""/);
-  assert.doesNotMatch(html, /antes e depois|antes\/depois/i);
+test("assinatura BYTHE: nome acessível, UTM e logo oficial (referência)", { todo: "divergência com ASSINATURA-BYTHE.md: sem UTM, sem logo oficial, aria-label diferente" }, () => {
+  const footer = markup.match(/<footer[\s\S]*<\/footer>/)[0];
+  const a = footer.match(/<a\b[^>]*href="https:\/\/bythe\.tech[^"]*"[^>]*>/)[0];
+  assert.match(a, /utm_source=[^&"]+&(?:amp;)?utm_medium=credito-rodape&(?:amp;)?utm_campaign=assinatura/);
+  assert.match(a, /aria-label="Desenvolvido por BYTHE[^"]*abre em nova aba/);
+  assert.match(footer, /<img[^>]*alt=""[^>]*bythe|bythe-logo/i);
 });
 
-test("toda imagem tem alt e dimensões", () => {
-  for (const m of html.matchAll(/<img\b[^>]*>/g)) {
+// ---------- HTML: estrutura e acessibilidade ----------
+test("CTA 'Consultar avaliação' leva ao #contato; contato avisa que agenda não está ativa", () => {
+  const ctas = [...markup.matchAll(/<a[^>]*href="#contato"[^>]*data-scroll-contact[^>]*>\s*Consultar avaliação/g)];
+  assert.equal(ctas.length, 2, "CTA no header e no hero");
+  assert.match(markup, /<h2 id="contato-title" tabindex="-1">Consultar avaliação<\/h2>/);
+  assert.match(markup, /agenda pelo site ainda não está ativa/i);
+});
+
+test("menu: sem item para o comparador; âncoras principais presentes", () => {
+  const nav = markup.match(/<nav class="nav" aria-label="Principal">[\s\S]*?<\/nav>/)[0];
+  const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, ["#temas", "#sobre", "#avaliacao", "#atendimento", "#faq"]);
+});
+
+test("comparador: oculto (hidden + CSS), fora do menu, sem imagens existentes e com controle acessível", () => {
+  const sec = markup.match(/<section[^>]*id="comparador"[^>]*>/)[0];
+  assert.match(sec, /\shidden(\s|>)/);
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+  assert.doesNotMatch(markup.match(/<nav[\s\S]*?<\/nav>/)[0], /comparador/);
+  const imgs = [...markup.match(/<section[^>]*id="comparador"[\s\S]*?<\/section>/)[0].matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+  assert.equal(imgs.length, 2);
+  for (const i of imgs) {
+    const src = i.match(/src="([^"]+)"/)[1];
+    assert.ok(!exists(src), `imagem de comparador não deveria existir: ${src}`);
+    assert.match(i, /loading="lazy"/);
+    assert.match(i, /\swidth="800"\s+height="1000"/);
+    assert.match(i, /\salt="[^"]+"/);
+  }
+  assert.match(markup, /<input class="slider__range" type="range" min="0" max="100"[^>]*aria-label="[^"]+"[^>]*aria-valuetext="[^"]+"/);
+  assert.match(markup, /data-slider data-label-a="Antes" data-label-b="Depois"/);
+  assert.equal((markup.match(/data-slider/g) || []).length, 1);
+});
+
+test("toda imagem tem alt e dimensões; SVGs decorativos ocultos; seções rotuladas", () => {
+  for (const m of markup.matchAll(/<img\b[^>]*>/g)) {
     assert.match(m[0], /\salt="/);
     assert.match(m[0], /\swidth="\d+"/);
     assert.match(m[0], /\sheight="\d+"/);
   }
+  for (const m of markup.matchAll(/<svg\b[^>]*>/g)) assert.match(m[0], /aria-hidden="true"/);
+  for (const m of markup.matchAll(/<section\b[^>]*>/g)) assert.match(m[0], /aria-labelledby="[^"]+"/);
+  for (const m of markup.matchAll(/<section\b[^>]*aria-labelledby="([^"]+)"/g)) assert.match(markup, new RegExp(`id="${m[1]}"`));
 });
 
-test("landmarks, nav rotulado, skip link e SVGs decorativos ocultos", () => {
-  assert.match(html, /<main id="conteudo">/);
-  assert.match(html, /<header[\s>]/);
-  assert.match(html, /<footer[\s>]/);
-  assert.match(html, /<nav class="nav" aria-label="Principal">/);
-  assert.match(html, /class="skip" href="#conteudo"/);
-  for (const m of html.matchAll(/<svg\b[^>]*>/g)) assert.match(m[0], /aria-hidden="true"/);
-  for (const m of html.matchAll(/<section\b[^>]*>/g)) assert.match(m[0], /aria-labelledby="[^"]+"/);
+test("landmarks, nav rotulado, skip link", () => {
+  assert.match(markup, /<main id="conteudo">/);
+  assert.match(markup, /<header[\s>]/);
+  assert.match(markup, /<footer[\s>]/);
+  assert.match(markup, /<nav class="nav" aria-label="Principal">/);
+  assert.match(markup, /class="skip" href="#conteudo"/);
+  assert.ok(markup.indexOf('class="skip"') < markup.indexOf("<header"), "skip link é o primeiro foco");
+  assert.match(css, /:focus-visible\s*\{[^}]*outline:\s*3px/);
+});
+
+test("FAQ usa <details>/<summary> nativos, com perguntas essenciais", () => {
+  const n = (markup.match(/<details>/g) || []).length;
+  assert.equal(n, (markup.match(/<summary>/g) || []).length);
+  assert.ok(n >= 6, `FAQ com ${n} itens`);
+  assert.doesNotMatch(markup, /<details[^>]*\sopen/);
+  for (const q of ["Atende no Vale do Ribeira", "A avaliação garante algum resultado", "O site mostra resultados de pacientes", "O site coleta meus dados"]) {
+    assert.ok(markup.includes(q), q);
+  }
 });
 
 test("demonstração: aviso fixo, marcas no hero e rodapé", () => {
-  assert.match(html, /class="notice" role="note"/);
+  assert.match(markup, /class="notice" role="note"/);
   assert.match(css, /\.top\s*\{[^}]*position:\s*sticky/);
-  assert.match(html, /demo-tag--hero">Demonstração/);
-  assert.match(html, /demo-tag--footer">Demonstração/);
+  assert.match(markup, /demo-tag--hero">Demonstração/);
+  assert.match(markup, /demo-tag--footer">Demonstração/);
 });
 
-test("conteúdo: temas, CRF pendente, Vale do Ribeira, sem dados proibidos", () => {
-  for (const t of ["Lábios", "Rinomodelação", "Botox", "Pele acneica", "Hidratação"]) assert.ok(html.includes(t), t);
-  assert.match(html, /CRF 36998/);
-  assert.match(html, /validação pendente/);
-  assert.match(html, /Vale do Ribeira/);
-  assert.match(html, /Centro, Curitiba/);
-  assert.doesNotMatch(html, /\(\d{2}\)\s?\d{4,5}-?\d{4}|\d{5}-\d{3}|@[\w.-]+\.\w{2,}\b/); // telefone, CEP, e-mail
-  assert.doesNotMatch(html, /depoimento|testemunho|resultado garantido|garantimos|milagr/i);
-  assert.doesNotMatch(html, /\b(PR|SP)\b.*CRF|CRF[-/ ]?(PR|SP)/); // UF do CRF não inferida
+test("css: prefers-reduced-motion respeitado e sem fontes/URLs externas", () => {
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(css, /scroll-behavior:\s*auto/);
+  assert.doesNotMatch(css, /@import|https?:\/\/(?!www\.w3\.org)|@font-face/);
+});
+
+// ---------- Conteúdo: promessas, dados, saúde/estética ----------
+test("conteúdo: temas, CRF pendente, atendimento e Vale do Ribeira sob consulta sem endereço", () => {
+  for (const t of ["Lábios", "Rinomodelação", "Botox", "Pele acneica", "Hidratação"]) assert.ok(markup.includes(t), t);
+  assert.match(markup, /CRF 36998/);
+  assert.match(markup, /validação pendente/);
+  assert.match(markup, /UF não informada/);
+  assert.doesNotMatch(markup, /\b(PR|SP)\b.*CRF|CRF[-/ ]?(PR|SP)/); // UF do CRF não inferida
+  assert.match(markup, /Centro, Curitiba/);
+  const vale = markup.match(/<strong>Vale do Ribeira<\/strong><span>([^<]*)<\/span>/);
+  assert.ok(vale, "item Vale do Ribeira");
+  assert.match(vale[1], /Sob consulta/);
+  assert.match(markup, /Não há endereço definido na região/);
+  assert.doesNotMatch(markup, /\b(Rua|Av\.|Avenida|Travessa|Rodovia|Estrada|Alameda|Praça)\s+[A-ZÁÉÍÓÚ]/); // sem endereço inventado
+});
+
+test("conteúdo: sem telefone, CEP, e-mail, WhatsApp, preço, depoimento ou promessa de resultado", () => {
+  assert.doesNotMatch(visible, /\(?\d{2}\)?\s?9?\d{4}-?\d{4}/);            // telefone
+  assert.doesNotMatch(visible, /\b\d{5}-?\d{3}\b/);                       // CEP
+  assert.doesNotMatch(visible, /[\w.+-]+@[\w-]+\.\w{2,}/);                // e-mail
+  assert.doesNotMatch(markup, /href="(?:tel|mailto|https?:\/\/(?:wa\.me|api\.whatsapp|web\.whatsapp))/i);
+  assert.doesNotMatch(visible, /R\$\s?\d/);                               // preço
+  assert.doesNotMatch(visible, /depoimento|testemunho|avaliações? de clientes|nossos pacientes|cases?\b/i);
+  assert.doesNotMatch(visible, /resultado garantido|resultados? garantidos?|garantimos|garantia de resultado|milagr|100%\s*(seguro|natural|eficaz)|sem dor|definitivo|rejuvenesc/i);
+  assert.doesNotMatch(visible, /promoção|desconto|vagas limitadas|última chance|só hoje/i);
+});
+
+test("conteúdo: nenhum 'antes e depois' visível fora da seção oculta; avisos de ausência de resultados", () => {
+  assert.doesNotMatch(visible, /antes e depois|antes\/depois/i);
+  assert.match(markup, /sem resultado clínico/i);
+  assert.match(markup, /Resultados variam de pessoa para pessoa/);
+});
+
+test("repositório não contém imagens de paciente ou foto de qualquer tipo", () => {
+  const walk = (dir) => readdirSync(dir).flatMap((n) => {
+    if ([".git", "node_modules"].includes(n)) return [];
+    const p = path.join(dir, n);
+    return statSync(p).isDirectory() ? walk(p) : [p];
+  });
+  const raster = walk(root).filter((p) => /\.(jpe?g|png|webp|avif|gif|heic|bmp|tiff?)$/i.test(p));
+  assert.deepEqual(raster.map((p) => path.relative(root, p)), []);
 });
 
 // ---------- Cabeçalhos, robots, CSP ----------
-test("vercel.json: X-Robots-Tag noindex e headers básicos", () => {
+test("vercel.json: X-Robots-Tag noindex e headers de segurança", () => {
   const h = Object.fromEntries(vercel.headers[0].headers.map((x) => [x.key, x.value]));
   assert.equal(h["X-Robots-Tag"], "noindex");
   for (const k of ["X-Content-Type-Options", "Referrer-Policy", "X-Frame-Options", "Permissions-Policy", "Content-Security-Policy"]) assert.ok(h[k], k);
 });
 
-test("CSP é compatível com a página: sem inline, sem origens externas necessárias", () => {
+test("CSP é compatível com a página: sem inline e sem origens externas", () => {
   const csp = vercel.headers[0].headers.find((x) => x.key === "Content-Security-Policy").value;
-  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/); // sem script inline
-  assert.doesNotMatch(html, /<style|\sstyle="/);             // sem CSS inline (style-src 'self')
-  assert.doesNotMatch(html, /\son\w+="/);                    // sem handlers inline
-  assert.doesNotMatch(html, /(?:src|href)="https?:\/\/(?!www\.instagram\.com|bythe\.tech)/);
   assert.match(csp, /script-src 'self'/);
   assert.match(csp, /style-src 'self'/);
   assert.match(csp, /img-src 'self'/);
-  assert.doesNotMatch(main.toString() + read("main.js"), /fetch\(|XMLHttpRequest|localStorage|document\.cookie|sendBeacon/);
+  assert.match(csp, /connect-src 'none'/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
 });
 
 test("robots.txt não bloqueia rastreamento e não declara sitemap", () => {

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Monograma provisório IM">
+  <!-- PROVISÓRIO: monograma "IM" genérico, não é a logo da cliente. Substituir pela marca oficial. -->
   <circle cx="48" cy="48" r="44" fill="#F8F1E8" stroke="#B78459" stroke-width="2"/>
   <g fill="none" stroke="#2A1D17" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
     <path d="M26 30h12M26 66h12M32 30v36"/>

@@ -10,9 +10,9 @@
     return Math.min(100, Math.max(0, Math.round(n)));
   }
 
-  function sliderValueText(value) {
+  function sliderValueText(value, labelA, labelB) {
     var a = clampPct(value);
-    return "Composição A " + a + "%, composição B " + (100 - a) + "%";
+    return (labelA || "Composição A") + " " + a + "%, " + (labelB || "composição B") + " " + (100 - a) + "%";
   }
 
   function initSlider(container) {
@@ -20,11 +20,14 @@
     var range = container.querySelector(".slider__range");
     var stage = container.querySelector(".slider__stage");
     if (!range) return null;
+    var getAttr = container.getAttribute ? function (n) { return container.getAttribute(n); } : function () { return null; };
+    var labelA = getAttr("data-label-a");
+    var labelB = getAttr("data-label-b");
 
     function update() {
       var v = clampPct(range.value);
       container.style.setProperty("--p", String(v / 100));
-      range.setAttribute("aria-valuetext", sliderValueText(v));
+      range.setAttribute("aria-valuetext", sliderValueText(v, labelA, labelB ? labelB.toLowerCase() : null));
     }
 
     range.addEventListener("input", update);
@@ -49,9 +52,12 @@
     if (!media) return;
     var img = media.querySelector("img");
     if (!img) return;
+    // Composição tipográfica (.portrait) fica por baixo; a foto só aparece se carregar.
     function fallback() { media.classList.add("is-fallback"); }
+    function loaded() { media.classList.add("is-loaded"); }
     img.addEventListener("error", fallback);
-    if (img.complete && img.naturalWidth === 0) fallback();
+    img.addEventListener("load", function () { if (img.naturalWidth > 0) loaded(); else fallback(); });
+    if (img.complete) { if (img.naturalWidth === 0) fallback(); else loaded(); }
   }
 
   function initContactScroll(links, target, win) {
@@ -70,7 +76,7 @@
   }
 
   function initReveal(doc, win) {
-    var items = doc.querySelectorAll(".about__grid, .area .wrap, .preview__grid, .faq__grid, .cta__inner, .topics");
+    var items = doc.querySelectorAll("[data-reveal]");
     Array.prototype.forEach.call(items, function (el) { el.classList.add("reveal"); });
     if (!("IntersectionObserver" in win)) {
       Array.prototype.forEach.call(items, function (el) { el.classList.add("is-in"); });
@@ -87,7 +93,7 @@
   function init(doc, win) {
     doc.documentElement.classList.add("js");
     initSlider(doc.querySelector("[data-slider]"));
-    initHeroFallback(doc.querySelector("[data-hero]"));
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-hero]"), initHeroFallback);
     initContactScroll(doc.querySelectorAll("[data-scroll-contact]"), doc.getElementById("contato"), win);
     initReveal(doc, win);
   }
