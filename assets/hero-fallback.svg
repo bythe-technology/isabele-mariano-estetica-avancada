@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="h-bg" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#6A4833"/><stop offset=".55" stop-color="#3A271D"/><stop offset="1" stop-color="#2A1D17"/></linearGradient>
+    <radialGradient id="h-glow" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#E2B88C" stop-opacity=".55"/><stop offset="1" stop-color="#B78459" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#h-bg)"/>
+  <rect width="800" height="1000" fill="url(#h-glow)"/>
+  <path d="M120 1000V520C120 340 250 230 400 230s280 110 280 290v480" fill="none" stroke="#B78459" stroke-width="2" opacity=".6"/>
+  <path d="M190 1000V540C190 400 280 310 400 310s210 90 210 230v460" fill="#B78459" opacity=".18"/>
+  <circle cx="400" cy="470" r="120" fill="#F8F1E8" opacity=".12"/>
+  <g transform="translate(300 380) scale(2.1)" fill="none" stroke="#F8F1E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7">
+    <path d="M26 30h12M26 66h12M32 30v36"/><path d="M46 66V30l12 24 12-24v36"/>
+  </g>
+</svg>

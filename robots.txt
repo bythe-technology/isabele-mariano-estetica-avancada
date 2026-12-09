@@ -1,0 +1,4 @@
+# Demonstração: não bloqueamos o rastreamento para que o robô leia o noindex
+# (meta robots + cabeçalho X-Robots-Tag). Sem sitemap enquanto for demo.
+User-agent: *
+Disallow:
