@@ -292,3 +292,5 @@ details p { padding: 0 .8rem 1rem 0; color: var(--muted); max-width: 52ch; }
 
 .hero__media picture { position: relative; inset: auto; }
 .hero__media .frame__img { width: 100%; height: auto; aspect-ratio: 640 / 662; }
+
+.sprite-sheet { position: absolute; width: 0; height: 0; overflow: hidden; }

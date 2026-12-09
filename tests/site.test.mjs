@@ -209,8 +209,8 @@ test("referências locais existem; pacote privado de retratos é opcional e comp
     if (privatePortraits.includes(r) || inactiveComparison.test(r)) continue;
     assert.ok(exists(r), `arquivo ausente: ${r}`);
   }
-  for (const m of markup.matchAll(/assets\/icons\.svg#([\w-]+)/g)) {
-    assert.ok(read("assets/icons.svg").includes(`id="${m[1]}"`), `símbolo ausente: ${m[1]}`);
+  for (const m of markup.matchAll(/<use href="#([\w-]+)"/g)) {
+    assert.ok(markup.includes(`<symbol id="${m[1]}"`), `símbolo inline ausente: ${m[1]}`);
   }
   for (const [, url] of css.matchAll(/url\("([^"]+)"\)/g)) {
     assert.ok(url.startsWith("#") ? markup.includes(`id="${url.slice(1)}"`) : exists(url), `css url ausente: ${url}`);
