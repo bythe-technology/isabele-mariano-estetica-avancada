@@ -285,14 +285,14 @@ test("H1 único e Curitiba na abertura; h2 por seção; h3 só nos passos da ava
 test("links externos: só Instagram profissional e BYTHE, em nova aba com rel seguro", () => {
   const anchors = [...markup.matchAll(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>/g)];
   const urls = [...new Set(anchors.map((a) => a[1]))].sort();
-  assert.deepEqual(urls, ["https://bythe.tech", "https://wa.me/554199104986", "https://wa.me/554199104986?text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20uma%20avalia%C3%A7%C3%A3o.", "https://www.instagram.com/draisabelemariano/"]);
+  assert.deepEqual(urls, ["https://bythe.tech", "https://wa.me/5541999104986", "https://wa.me/5541999104986?text=Ol%C3%A1%2C%20gostaria%20de%20consultar%20uma%20avalia%C3%A7%C3%A3o.", "https://www.instagram.com/draisabelemariano/"]);
   for (const a of anchors) {
     assert.match(a[0], /target="_blank"/);
     assert.match(a[0], /rel="[^"]*\bnoopener\b[^"]*"/);
   }
   const insta = anchors.find((a) => a[1].includes("instagram"))[0];
   assert.match(insta, /rel="noopener noreferrer"/);
-  assert.doesNotMatch(markup, /(?:src|href)="https?:\/\/(?!www\.instagram\.com|bythe\.tech|wa\.me\/554199104986|www\.google\.com\/maps)/);
+  assert.doesNotMatch(markup, /(?:src|href)="https?:\/\/(?!www\.instagram\.com|bythe\.tech|wa\.me\/5541999104986|www\.google\.com\/maps)/);
 });
 
 // Assinatura BYTHE: ver .claude/especialistas/assinatura/ASSINATURA-BYTHE.md. Estes dois testes refletem a referência
@@ -311,7 +311,7 @@ test("marca oficial no cabeçalho, rodapé e favicon, com o hero preservado", ()
     assert.ok(markup.includes("assets/isabele-oficial-" + file));
   }
   assert.ok(markup.includes('id="hero-title"'));
-  assert.ok(markup.includes("assets/isabele-logotipo-vertical.svg"));
+  assert.match(markup, /id="hero-title"><img src="assets\/isabele-oficial-negativa\.webp"/);
 });
 
 test("crédito na demonstração não tem parâmetros de rastreamento", () => {
@@ -320,7 +320,7 @@ test("crédito na demonstração não tem parâmetros de rastreamento", () => {
 
 // ---------- HTML: estrutura e acessibilidade ----------
 test("CTA leva ao contato profissional, sem agendamento no site", () => {
-  assert.equal((markup.match(/href="https:\/\/wa\.me\/554199104986\?text=[^"]*" target="_blank" rel="noopener noreferrer"/g) || []).length >= 3, true, "CTAs de avaliação vão ao WhatsApp");
+  assert.equal((markup.match(/href="https:\/\/wa\.me\/5541999104986\?text=[^"]*" target="_blank" rel="noopener noreferrer"/g) || []).length >= 3, true, "CTAs de avaliação vão ao WhatsApp");
   assert.match(markup, /<h2 id="contato-title" tabindex="-1">/);
   assert.match(markup, /<section[^>]*id="contato"[\s\S]*?href="https:\/\/www\.instagram\.com\/draisabelemariano\//);
   assert.match(markup, /O site não recebe agendamentos/);
@@ -391,7 +391,9 @@ test("css: prefers-reduced-motion respeitado e sem fontes/URLs externas", () => 
 
 // ---------- Conteúdo: promessas, dados, saúde/estética ----------
 test("conteúdo: temas, CRF pendente, atendimento e Vale do Ribeira sob consulta sem endereço", () => {
-  for (const t of ["Lábios", "Rinomodelação", "Botox"]) assert.ok(markup.includes(t), t);
+  for (const t of ["Lábios", "Rinomodelação", "Toxina botulínica", "harmonização facial"]) assert.ok(markup.includes(t), t);
+  assert.doesNotMatch(visible, /especialista|especializ|referência em|melhor/i); // ela não declarou especialidade
+  assert.doesNotMatch(visible, /Região Metropolitana/); // não confirmada pela profissional
   assert.match(markup, /CRF 36998/);
   assert.match(markup, /validação pendente/i);
   assert.match(markup, /UF não informada/);
@@ -399,15 +401,24 @@ test("conteúdo: temas, CRF pendente, atendimento e Vale do Ribeira sob consulta
   assert.match(markup, /Consultório no Centro: Rua Ébano Pereira, 60, sala 802/);
   const vale = markup.match(/<dt>Vale do Ribeira<\/dt><dd>([^<]*)<\/dd>/);
   assert.ok(vale, "item Vale do Ribeira");
-  assert.match(vale[1], /Sob consulta/);
+  assert.match(vale[1], /Jacupiranga, Registro e Miracatu/);
+  assert.match(vale[1], /datas combinadas/);
   assert.doesNotMatch(markup.replace(/Rua Ébano Pereira, 60, sala 802/g, "").replace(/Mapa: Rua Ébano Pereira, 60, Centro, Curitiba/g, "").replace(/Rua\+%C3%89bano\+Pereira/, ""), /\b(Rua|Av\.|Avenida|Travessa|Rodovia|Estrada|Alameda|Praça)\s+[A-ZÁÉÍÓÚ]/); // só o endereço informado pelo Victor
 });
 
+test("conteúdo: avaliação, dúvidas frequentes e formação sem inventar títulos nem perfil no Google", () => {
+  for (const q of ["Como é a primeira avaliação", "O procedimento causa desconforto", "aspecto artificial", "Atende no Vale do Ribeira"]) assert.ok(markup.includes(q), q);
+  assert.match(markup, /pelo celular ou pessoalmente/);
+  assert.match(markup, /graduação em Farmácia e pós-graduação/);
+  assert.doesNotMatch(visible, /mestrado|doutorado|MBA|especialização em|certificad|Google Meu Neg|avaliações no Google|perfil no Google/i);
+  assert.doesNotMatch(visible, /sem dor|indolor|natural(?:idade)? garantid|não vai doer/i);
+});
+
 test("conteúdo: sem telefone, CEP, e-mail, WhatsApp, preço, depoimento ou promessa de resultado", () => {
-  assert.doesNotMatch(visible.replace(/\+55 41 9910-4986/g, "").replace(/554199104986/g, ""), /\(?\d{2}\)?\s?9?\d{4}-?\d{4}/); // telefone (só o WhatsApp informado pelo Victor)
+  assert.doesNotMatch(visible.replace(/\+55 41 99910-4986/g, "").replace(/5541999104986/g, ""), /\(?\d{2}\)?\s?9?\d{4}-?\d{4}/); // telefone (só o WhatsApp informado pelo Victor)
   assert.doesNotMatch(visible.replace(/80410-240/g, ""), /\b\d{5}-?\d{3}\b/); // CEP (só o endereço informado)
   assert.doesNotMatch(visible, /[\w.+-]+@[\w-]+\.\w{2,}/);                // e-mail
-  assert.doesNotMatch(markup.replaceAll("https://wa.me/554199104986", ""), /href="(?:tel|mailto|https?:\/\/(?:wa\.me|api\.whatsapp|web\.whatsapp))/i);
+  assert.doesNotMatch(markup.replaceAll("https://wa.me/5541999104986", ""), /href="(?:tel|mailto|https?:\/\/(?:wa\.me|api\.whatsapp|web\.whatsapp))/i);
   assert.doesNotMatch(visible, /R\$\s?\d/);                               // preço
   assert.doesNotMatch(visible, /depoimento|testemunho|avaliações? de clientes|nossos pacientes|cases?\b/i);
   assert.doesNotMatch(visible, /resultado garantido|resultados? garantidos?|garantimos|garantia de resultado|milagr|100%\s*(seguro|natural|eficaz)|sem dor|definitivo|rejuvenesc/i);
