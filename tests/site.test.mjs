@@ -306,18 +306,12 @@ test("assinatura BYTHE no footer: logo, nome acessível e rel corretos", () => {
   assert.equal((markup.match(/href="https:\/\/bythe\.tech"/g) || []).length, 1);
 });
 
-test("identidade Isabele: logotipos, favicon e marca d’água em arquivos locais", () => {
-  assert.match(markup, /<a class="brand"[^>]*aria-label="Isabele Mariano, início"><img src="assets\/isabele-assinatura\.svg" alt=""/);
-  assert.match(markup, /<h1 id="hero-title"><img src="assets\/isabele-logotipo-vertical\.svg" alt="Isabele Mariano"/);
-  assert.match(markup, /class="footer__signature" src="assets\/isabele-assinatura\.svg"/);
-  assert.match(markup, /rel="icon" type="image\/svg\+xml" href="assets\/isabele-favicon\.svg"/);
-  assert.match(css, /url\("assets\/isabele-simbolo\.svg"\)/);
-  assert.doesNotMatch(markup, /assets\/monogram\.svg|>IM</);
-  for (const file of ["isabele-assinatura.svg", "isabele-simbolo.svg", "isabele-logotipo-vertical.svg"]) {
-    const vector = read("assets/" + file);
-    assert.match(vector, /<path\b/);
-    assert.doesNotMatch(vector, /<(?:image|text)\b/);
+test("marca oficial no cabeçalho, rodapé e favicon, com o hero preservado", () => {
+  for (const file of ["simbolo-negativa.webp", "wordmark-negativa.webp", "negativa.webp", "favicon-32.png", "favicon-180.png"]) {
+    assert.ok(markup.includes("assets/isabele-oficial-" + file));
   }
+  assert.ok(markup.includes('id="hero-title"'));
+  assert.ok(markup.includes("assets/isabele-logotipo-vertical.svg"));
 });
 
 test("crédito na demonstração não tem parâmetros de rastreamento", () => {
@@ -434,6 +428,7 @@ test("rasters locais se limitam à textura e aos retratos privados ignorados pel
   const raster = walk(root).filter((p) => /\.(jpe?g|png|webp|avif|gif|heic|bmp|tiff?)$/i.test(p));
   const localRasters = raster.map((file) => path.relative(root, file).split(path.sep).join("/"))
     .filter((file) => !/^assets\/(?:papel-editorial|ref-(?:hero|vial|lips|profile|ambience))\.webp$/.test(file))
+    .filter((file) => !file.startsWith("assets/isabele-oficial-"))
     .filter((file) => !/^assets\/isabele-favicon-(?:32|180)\.png$/.test(file));
   const legacy = ["assets/hero-isabele-pose-480.webp", "assets/hero-isabele-pose-640.webp", "assets/hero-isabele-pose.jpg", "assets/hero-isabele.webp", "assets/hero-isabele-800.webp", "assets/hero-isabele.jpg"];
   assert.deepEqual(localRasters.filter((file) => !privatePortraits.includes(file) && !legacy.includes(file)), []);

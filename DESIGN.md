@@ -1,5 +1,11 @@
 # Direção visual da demonstração
 
+## Marca oficial · 11/12/2026
+
+Cabeçalho, rodapé e favicon usam o M com seringa e a grafia da referência oficial fornecida por Victor. As quatro peças estão em `assets/isabele-oficial-*.webp`: assinatura positiva, assinatura negativa, wordmark e símbolo. A positiva, o wordmark e o símbolo preservam o acabamento dourado da referência. A negativa e suas derivações usam dourado claro `#EFD19F` sobre chocolate para leitura. O favicon usa o símbolo sobre chocolate em PNG de 32 e 180 px.
+
+Os finais são recortes da referência original em WebP com alfa e compressão sem perdas. A prova em fundo chocolate feita com ImageGen foi usada para estudar contraste. O hero mantém a arte da revisão anterior.
+
 ## Proposta de identidade para aprovação
 
 O monograma entrelaça as iniciais I e M com um traço curvo. A assinatura usa o nome em serifas e o descritor “Estética Avançada” espaçado. O conceito foi criado com ImageGen e vetorizado em contornos SVG independentes de fonte.

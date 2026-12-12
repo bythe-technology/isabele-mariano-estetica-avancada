@@ -14,6 +14,8 @@ const siteFiles = [
   "assets/isabele-assinatura.svg", "assets/isabele-logotipo-vertical.svg", "assets/isabele-simbolo.svg",
   "assets/isabele-favicon.svg", "assets/isabele-favicon-32.png", "assets/isabele-favicon-180.png",
 ];
+siteFiles.push(...["positiva", "negativa", "wordmark", "wordmark-negativa", "simbolo", "simbolo-negativa"].map((variant) => "assets/isabele-oficial-" + variant + ".webp"));
+siteFiles.push("assets/isabele-oficial-favicon-32.png", "assets/isabele-oficial-favicon-180.png");
 const portraits = [
   "assets/hero-isabele-recorte-480.webp", "assets/hero-isabele-recorte-640.webp", "assets/hero-isabele-recorte.png",
   "assets/sobre-isabele-640.webp", "assets/sobre-isabele.webp", "assets/sobre-isabele.jpg",

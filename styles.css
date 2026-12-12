@@ -41,7 +41,9 @@ em { color: var(--copper); font-weight: inherit; }
 .header__bar { min-height: 4.65rem; display: flex; gap: 1rem; justify-content: space-between; align-items: center; }
 
 .brand { display: inline-flex; align-items: center; flex: 0 1 15rem; min-width: 0; min-height: 44px; text-decoration: none; }
-.brand img { width: 100%; height: auto; }
+.brand { gap: .5rem; }
+.brand__symbol { width: clamp(1.8rem, 3.5vw, 2.7rem); height: auto; flex: none; }
+.brand__wordmark { width: 100%; min-width: 0; height: auto; }
 
 .nav { display: none; gap: clamp(1rem, 2.25vw, 2.6rem); align-items: center; font-size: var(--fs-small); }
 .nav a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
@@ -180,7 +182,7 @@ details p { padding: 0 .8rem 1rem 0; color: var(--muted); max-width: 52ch; }
 
 .footer { background: #261810; color: var(--ivory); padding-block: 3.5rem 1.5rem; font-size: var(--fs-small); border-top: 1px solid #5b4128; }
 .footer__top { display: grid; gap: 2.25rem; }
-.footer__signature { width: min(100%, 16rem); height: auto; }
+.footer__signature { width: min(100%, 14rem); height: auto; }
 .footer__role { margin-top: .35rem; color: #d9c4a8; }
 .footer__social { display: flex; gap: .75rem; list-style: none; padding: 0; margin: 1.25rem 0 0; }
 .footer__social a { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #c9a05a; border-radius: 50%; color: #e6c98f; transition: background .2s var(--ease), color .2s var(--ease); }
